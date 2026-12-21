@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌸OUR FAMILY CALENDER</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- Firebase Compat SDK (離線或失敗時自動退回 localStorage) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #e2e8f0;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 密碼錯誤抖動動畫 */
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .pin-shake {
+      animation: pinShake 0.35s ease-in-out;
+    }
+
+    /* 月曆表格實體格線 */
+    .cal-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      border-top: 1.5px solid #64748b;
+      border-left: 1.5px solid #64748b;
+    }
+    .cal-header-cell {
+      border-right: 1px solid #64748b;
+      border-bottom: 1.5px solid #64748b;
+    }
+    .cal-cell {
+      border-right: 1px solid #94a3b8;
+      border-bottom: 1px solid #94a3b8;
+      vertical-align: top;
+    }
+
+    /* 上下午分隔線 */
+    .ampm-divider {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 4px 0;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .ampm-divider::before,
+    .ampm-divider::after {
+      content: "";
+      flex: 1;
+      border-bottom: 1px dashed #94a3b8;
+    }
+
+    /* 卡片立體感 */
+    .event-card {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    /* A4 橫式列印樣式 */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 5mm;
+      }
+      .no-print { display: none !important; }
+      #pinLockScreen { display: none !important; }
+      #mainApp { display: flex !important; }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printHeader {
+        display: flex !important;
+      }
+      .cal-table {
+        border-top: 1px solid #475569 !important;
+        border-left: 1px solid #475569 !important;
+      }
+      .cal-table thead { display: table-header-group; }
+      .cal-table tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .cal-header-cell {
+        background-color: #334155 !important;
+        color: #ffffff !important;
+        padding: 4px 2px !important;
+        font-size: 12px !important;
+      }
+      .cal-cell {
+        border-right: 1px solid #475569 !important;
+        border-bottom: 1px solid #475569 !important;
+        padding: 3px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .cal-cell-inner { min-height: 82px !important; }
+      .cal-cards-list { gap: 3px !important; }
+      .event-card {
+        border-width: 1px !important;
+        border-left-width: 4px !important;
+        padding: 2px 4px !important;
+        box-shadow: none !important;
+        break-inside: avoid !important;
+      }
+      .card-time { font-size: 10px !important; }
+      .card-badge { font-size: 11px !important; }
+      .card-title { font-size: 13px !important; line-height: 1.15 !important; }
+      .card-sub { font-size: 11px !important; line-height: 1.15 !important; }
+      .card-note { font-size: 10px !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 1. 4位數密碼鎖屏（無提示文字） ==================== -->
+  <div id="pinLockScreen" class="fixed inset-0 z-[100] bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 flex items-center justify-center p-4 no-print">
+    <div id="pinCard" class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 w-full max-w-sm p-6 sm:p-8 text-center">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <h1 class="text-xl font-black text-slate-900 tracking-wide">川與婷．日常共享行事曆</h1>
+      <p class="text-sm text-slate-500 mt-1 mb-5">請輸入 4 位數密碼解鎖</p>
+
+      <!-- 4 格密碼圓點顯示 -->
+      <div class="flex items-center justify-center gap-4 mb-3">
+        <span id="pinDot0" class="w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
+        <span id="pinDot1" class="w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
+        <span id="pinDot2" class="w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
+        <span id="pinDot3" class="w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
+      </div>
+
+      <p id="pinErrorMsg" class="text-xs font-bold text-rose-600 h-5 mb-3"></p>
+
+      <!-- 螢幕數字鍵盤 -->
+      <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto mb-5">
+        <button type="button" onclick="window.pressPinDigit('1')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">1</button>
+        <button type="button" onclick="window.pressPinDigit('2')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">2</button>
+        <button type="button" onclick="window.pressPinDigit('3')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">3</button>
+        <button type="button" onclick="window.pressPinDigit('4')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">4</button>
+        <button type="button" onclick="window.pressPinDigit('5')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">5</button>
+        <button type="button" onclick="window.pressPinDigit('6')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">6</button>
+        <button type="button" onclick="window.pressPinDigit('7')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">7</button>
+        <button type="button" onclick="window.pressPinDigit('8')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">8</button>
+        <button type="button" onclick="window.pressPinDigit('9')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">9</button>
+        <button type="button" onclick="window.clearPinInput()" class="h-14 rounded-2xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-sm font-black text-rose-700 border border-rose-200 transition">清除</button>
+        <button type="button" onclick="window.pressPinDigit('0')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">0</button>
+        <button type="button" onclick="window.backspacePin()" class="h-14 rounded-2xl bg-slate-200 hover:bg-slate-300 active:scale-95 text-lg font-black text-slate-700 border border-slate-300 transition">⌫</button>
+      </div>
+
+      <!-- 記住此裝置 -->
+      <label class="inline-flex items-center gap-2 text-sm font-bold text-slate-600 cursor-pointer select-none">
+        <input type="checkbox" id="rememberDeviceCheck" checked class="w-4 h-4 accent-indigo-600 rounded" />
+        <span>記住此裝置（下次免輸入）</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 主應用程式容器 ==================== -->
+  <div id="mainApp" class="hidden min-h-screen flex-col">
+
+    <!-- 頂部工具列（已移除同步設定按鈕） -->
+    <header class="bg-gradient-to-r from-[#0f172a] via-[#1e293b] to-[#0f172a] text-white shadow-md no-print">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-inner border border-indigo-400/30">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-wide">川與婷．日常共享行事曆</h1>
+            <div class="flex items-center gap-2 text-xs text-slate-300 mt-0.5">
+              <span id="syncStatusDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="syncStatusText">本機模式</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="window.openEditModal(null, null)" class="bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow transition">
+            ＋ 新增行程
+          </button>
+          <button type="button" onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg border border-slate-500 transition">
+            🖨 列印
+          </button>
+          <button type="button" onclick="window.openConfirmClearModal()" class="bg-slate-800 hover:bg-rose-900/80 text-slate-300 hover:text-rose-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-700 transition">
+            🗑 清空
+          </button>
+          <button type="button" onclick="window.lockApp()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow transition">
+            🔒 鎖定
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 列印專用標題列 -->
+    <div id="printHeader" class="hidden items-center justify-between px-1 pb-1.5 mb-1.5 border-b border-slate-600">
+      <div class="text-lg font-black text-slate-900">川與婷．日常共享行事曆 — <span id="printMonthTitle"></span></div>
+      <div id="printSummaryText" class="text-sm font-bold text-slate-700"></div>
+    </div>
+
+    <!-- 控制與篩選列 -->
+    <div class="max-w-[1600px] w-full mx-auto px-2 sm:px-4 pt-3 pb-2 no-print">
+      <div class="bg-white rounded-2xl border border-slate-300 shadow-xs p-3 sm:p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- 月份切換 -->
+          <div class="flex items-center gap-2">
+            <div class="inline-flex items-center rounded-xl border border-slate-300 bg-slate-100 p-0.5">
+              <button type="button" onclick="window.changeMonth(-1)" class="px-3 py-1.5 text-slate-700 hover:bg-white rounded-lg text-sm font-black transition">‹</button>
+              <button type="button" onclick="window.goToday()" class="px-3 py-1.5 text-xs sm:text-sm font-black text-slate-700 hover:bg-white rounded-lg transition">本月</button>
+              <button type="button" onclick="window.changeMonth(1)" class="px-3 py-1.5 text-slate-700 hover:bg-white rounded-lg text-sm font-black transition">›</button>
+            </div>
+            <h2 id="currentMonthLabel" class="text-lg sm:text-xl font-black text-slate-800 tracking-tight ml-1"></h2>
+            <span id="rocYearBadge" class="text-xs font-bold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200"></span>
+          </div>
+
+          <!-- 搜尋、篩選、視圖切換 -->
+          <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
+            <div class="relative flex-1 sm:w-56 min-w-[160px]">
+              <input type="text" id="searchInput" oninput="window.renderAll()" placeholder="搜尋對象、標題、院所、備註..." class="w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">🔍</span>
+            </div>
+
+            <select id="typeFilter" onchange="window.renderAll()" class="text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-slate-800 font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+              <option value="ALL">全部項目</option>
+              <option value="EARLY_ALL">早到（全部）</option>
+              <option value="EARLY_CHUAN">♻️ 早到：川</option>
+              <option value="EARLY_TING">🌸 早到：婷</option>
+              <option value="DUTY_ALL">值班（全部）</option>
+              <option value="DUTY_TING">🚨 婷・值班</option>
+              <option value="DUTY_CHUAN">🛡️ 川・值班</option>
+              <option value="CLINIC">🏥 小孩就診</option>
+              <option value="SCHOOL">🎒 小孩學校活動</option>
+              <option value="LEAVE_ALL">休假（全部）</option>
+              <option value="LEAVE_CHUAN">🏖 川・休假</option>
+              <option value="LEAVE_TING">🏖 婷・休假</option>
+              <option value="LEAVE_FAMILY">🏖 全家休假</option>
+              <option value="OTHER">📌 其他事件</option>
+            </select>
+
+            <div class="inline-flex rounded-xl border border-slate-300 p-0.5 bg-slate-100 text-xs sm:text-sm font-bold">
+              <button type="button" id="btnViewCalendar" onclick="window.setView('calendar')" class="px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition">📅 月曆</button>
+              <button type="button" id="btnViewList" onclick="window.setView('list')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">☰ 清單</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 統計資訊與色塊圖例列 -->
+        <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-3 sm:gap-4 text-slate-700 font-bold">
+            <span>全部：<strong id="statTotal" class="text-slate-900 font-black">0</strong></span>
+            <span>早到：<strong id="statEarly" class="text-orange-700 font-black">0</strong></span>
+            <span>值班：<strong id="statDuty" class="text-indigo-800 font-black">0</strong></span>
+            <span>就診：<strong id="statClinic" class="text-emerald-700 font-black">0</strong></span>
+            <span>學校：<strong id="statSchool" class="text-purple-700 font-black">0</strong></span>
+            <span>休假：<strong id="statLeave" class="text-stone-800 font-black">0</strong></span>
+            <span>其他：<strong id="statOther" class="text-yellow-800 font-black">0</strong></span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded bg-gradient-to-br from-orange-100 to-orange-200/80 text-orange-950 border border-orange-400 font-bold">♻️ 川・早到</span>
+            <span class="px-2 py-0.5 rounded bg-gradient-to-br from-rose-50 to-rose-200/85 text-rose-950 border border-rose-400 font-bold">🌸 婷・早到</span>
+            <span class="px-2 py-0.5 rounded bg-gradient-to-br from-indigo-100 to-indigo-200/90 text-indigo-950 border border-indigo-500 font-bold">🚨 婷・值班</span>
+            <span class="px-2 py-0.5 rounded bg-gradient-to-br from-slate-100 to-slate-300/80 text-slate-900 border border-slate-500 font-bold">🛡️ 川・值班</span>
+            <span class="px-2 py-0.5 rounded bg-gradient-to-br from-emerald-50 to-emerald-200/85 text-emerald-950 border border-emerald-400 font-bold">🏥 小孩就診</span>
+            <span class="px-2 py-0.5 rounded bg-gradient-to-br from-purple-50 to-purple-200/85 text-purple-950 border border-purple-400 font-bold">🎒 小孩學校活動</span>
+            <span class="px-2 py-0.5 rounded bg-gradient-to-br from-[#f6ede3] to-[#dcc0a6] text-[#3b1d0e] border border-[#a87b56] font-bold">🏖 川・休假</span>
+            <span class="px-2 py-0.5 rounded bg-gradient-to-br from-cyan-50 to-cyan-200/75 text-cyan-950 border border-cyan-400 font-bold">🏖 婷・休假</span>
+            <span class="px-2 py-0.5 rounded bg-gradient-to-br from-sky-50 to-sky-200/85 text-sky-950 border border-sky-400 font-bold">🏖 全家休假</span>
+            <span class="px-2 py-0.5 rounded bg-gradient-to-br from-yellow-50 to-yellow-200/85 text-yellow-950 border border-yellow-400 font-bold">📌 其他事件</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-2 sm:px-4 pb-8">
+      <!-- 月曆視圖 -->
+      <div id="calendarView" class="bg-white shadow-sm overflow-x-auto rounded-lg">
+        <table class="cal-table">
+          <thead>
+            <tr class="bg-[#334155] text-white text-center text-sm sm:text-base font-bold tracking-wide">
+              <th class="cal-header-cell py-2.5">週一</th>
+              <th class="cal-header-cell py-2.5">週二</th>
+              <th class="cal-header-cell py-2.5">週三</th>
+              <th class="cal-header-cell py-2.5">週四</th>
+              <th class="cal-header-cell py-2.5">週五</th>
+              <th class="cal-header-cell py-2.5 text-orange-200">週六</th>
+              <th class="cal-header-cell py-2.5 text-rose-200">週日</th>
+            </tr>
+          </thead>
+          <tbody id="calendarCells"></tbody>
+        </table>
+      </div>
+
+      <!-- 清單視圖 -->
+      <div id="listView" class="hidden space-y-3 mt-2"></div>
+    </main>
+  </div>
+
+  <!-- ==================== 3. 放大版 新增/編輯行程彈窗 (max-w-2xl p-6) ==================== -->
+  <div id="editModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-3 no-print">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h2 id="editModalTitle" class="font-black text-lg sm:text-xl tracking-wide">新增行程</h2>
+        <button type="button" onclick="window.closeModal('editModal')" class="text-slate-300 hover:text-white text-2xl leading-none px-2">&times;</button>
+      </div>
+
+      <form id="editForm" onsubmit="window.saveEvent(event)" class="p-6 overflow-y-auto space-y-5 text-base">
+        <input type="hidden" id="editId" />
+        <input type="hidden" id="editEntryType" value="early" />
+
+        <!-- 6 大分類分頁（手機 3×2、電腦單排橫列不折行） -->
+        <div class="grid grid-cols-3 sm:flex sm:flex-nowrap gap-1.5 p-1.5 bg-slate-100 rounded-2xl border border-slate-200">
+          <button type="button" id="tabEarly" onclick="window.switchEntryType('early')" class="sm:flex-1 py-2.5 px-2 rounded-xl text-sm font-black whitespace-nowrap transition">早到</button>
+          <button type="button" id="tabDuty" onclick="window.switchEntryType('duty')" class="sm:flex-1 py-2.5 px-2 rounded-xl text-sm font-black whitespace-nowrap transition">值班</button>
+          <button type="button" id="tabClinic" onclick="window.switchEntryType('clinic')" class="sm:flex-1 py-2.5 px-2 rounded-xl text-sm font-black whitespace-nowrap transition">小孩就診</button>
+          <button type="button" id="tabSchool" onclick="window.switchEntryType('school')" class="sm:flex-1 py-2.5 px-2 rounded-xl text-sm font-black whitespace-nowrap transition">小孩學校活動</button>
+          <button type="button" id="tabLeave" onclick="window.switchEntryType('leave')" class="sm:flex-1 py-2.5 px-2 rounded-xl text-sm font-black whitespace-nowrap transition">休假</button>
+          <button type="button" id="tabOther" onclick="window.switchEntryType('other')" class="sm:flex-1 py-2.5 px-2 rounded-xl text-sm font-black whitespace-nowrap transition">其他事件</button>
+        </div>
+
+        <!-- 日期 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label id="editDateLabel" class="block text-sm font-bold text-slate-700 mb-1.5">日期</label>
+            <input type="date" id="editDate" required onchange="window.onEditDateChange()" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base font-bold focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div id="fieldEndDateWrap" class="hidden">
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">結束日期（連續休假）</label>
+            <input type="date" id="editEndDate" onchange="window.updateLeaveRangePreview()" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base font-bold focus:ring-2 focus:ring-cyan-500 outline-none" />
+          </div>
+        </div>
+
+        <div id="leaveRangeOptions" class="hidden bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
+          <label class="inline-flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="editSkipHolidays" checked onchange="window.updateLeaveRangePreview()" class="w-4 h-4 accent-amber-800 rounded" />
+            <span>自動排除週末與國定假日</span>
+          </label>
+          <span id="leaveRangeBadge" class="text-sm font-black text-indigo-700">單日休假 (共 1 天)</span>
+        </div>
+
+        <!-- 【分頁1：早到】（簡潔雙按鈕 + 內容） -->
+        <div id="panelEarly" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+            <div class="sm:col-span-4">
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">對象</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btnEarlyPerson_Chuan" onclick="window.selectEarlyPerson('川')" class="py-2.5 rounded-xl border-2 text-base font-black transition">川</button>
+                <button type="button" id="btnEarlyPerson_Ting" onclick="window.selectEarlyPerson('婷')" class="py-2.5 rounded-xl border-2 text-base font-black transition">婷</button>
+              </div>
+              <input type="hidden" id="editEarlyPerson" value="川" />
+            </div>
+            <div class="sm:col-span-8">
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">內容</label>
+              <input type="text" id="editEarlyTitle" placeholder="回收作業" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base font-bold text-slate-900 focus:ring-2 focus:ring-orange-500 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 【分頁2：值班】（婷：外勤一/二 00:00-17:30；川：值班 16:30-18:00） -->
+        <div id="panelDuty" class="hidden space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">對象</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" id="btnDutyPerson_Ting" onclick="window.selectDutyPerson('婷')" class="py-2.5 rounded-xl border-2 text-base font-black transition">婷</button>
+              <button type="button" id="btnDutyPerson_Chuan" onclick="window.selectDutyPerson('川')" class="py-2.5 rounded-xl border-2 text-base font-black transition">川</button>
+            </div>
+            <input type="hidden" id="editDutyPerson" value="婷" />
+          </div>
+
+          <div id="dutyTingWrap" class="space-y-3">
+            <label class="block text-sm font-bold text-slate-700">婷的班別（僅標記當天）</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" id="btnDutyOuter1" onclick="window.selectDutyType('外勤一')" class="py-2.5 rounded-xl border-2 text-base font-black transition">外勤一</button>
+              <button type="button" id="btnDutyOuter2" onclick="window.selectDutyType('外勤二')" class="py-2.5 rounded-xl border-2 text-base font-black transition">外勤二</button>
+            </div>
+            <input type="hidden" id="editDutyType" value="外勤一" />
+            <div id="dutySchedulePreview" class="bg-indigo-50 border border-indigo-300 text-indigo-950 rounded-xl p-3 text-sm font-bold"></div>
+          </div>
+
+          <div id="dutyChuanWrap" class="hidden">
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">名稱</label>
+            <input type="text" id="editDutyChuanTitle" value="值班" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base font-bold text-slate-900 focus:ring-2 focus:ring-slate-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- 【分頁3：小孩就診】（翠綠色高亮） -->
+        <div id="panelClinic" class="hidden space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">科別／原因快選</label>
+            <div class="flex flex-wrap gap-2 mb-2.5">
+              <button type="button" id="btnClinic_asthma" onclick="window.selectClinicTitle('氣喘門診')" class="text-sm font-bold px-3.5 py-2 rounded-xl border transition">氣喘門診</button>
+              <button type="button" id="btnClinic_cold" onclick="window.selectClinicTitle('感冒門診')" class="text-sm font-bold px-3.5 py-2 rounded-xl border transition">感冒門診</button>
+              <button type="button" id="btnClinic_other" onclick="window.selectClinicTitle('其他門診')" class="text-sm font-bold px-3.5 py-2 rounded-xl border transition">其他門診</button>
+            </div>
+            <input type="text" id="editClinicTitle" oninput="window.syncClinicTitleHighlight()" placeholder="例如：氣喘門診、感冒門診" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">院所快選（再點一次可取消）</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btnHospital_0" onclick="window.toggleClinicHospital('土城長庚醫院')" class="text-sm font-bold px-3.5 py-2 rounded-xl border transition">土城長庚醫院</button>
+              <button type="button" id="btnHospital_1" onclick="window.toggleClinicHospital('莊園親子診所')" class="text-sm font-bold px-3.5 py-2 rounded-xl border transition">莊園親子診所</button>
+              <button type="button" id="btnHospital_2" onclick="window.toggleClinicHospital('城安診所')" class="text-sm font-bold px-3.5 py-2 rounded-xl border transition">城安診所</button>
+            </div>
+            <input type="hidden" id="editClinicHospital" value="" />
+          </div>
+        </div>
+
+        <!-- 【分頁4：小孩學校活動】（獨立紫色） -->
+        <div id="panelSchool" class="hidden space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">對象</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" id="btnSchoolP_Chuan" onclick="window.selectSchoolPerson('川')" class="py-2.5 rounded-xl border-2 text-base font-black transition">川</button>
+              <button type="button" id="btnSchoolP_Ting" onclick="window.selectSchoolPerson('婷')" class="py-2.5 rounded-xl border-2 text-base font-black transition">婷</button>
+              <button type="button" id="btnSchoolP_Family" onclick="window.selectSchoolPerson('全家')" class="py-2.5 rounded-xl border-2 text-base font-black transition">全家</button>
+            </div>
+            <input type="hidden" id="editSchoolPerson" value="全家" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">常用活動快選（再點一次可取消）</label>
+            <div class="flex flex-wrap gap-2 mb-2.5">
+              <button type="button" id="btnSchoolAct_0" onclick="window.toggleSchoolActivity('親師座談')" class="text-sm font-bold px-3.5 py-2 rounded-xl border transition">親師座談</button>
+              <button type="button" id="btnSchoolAct_1" onclick="window.toggleSchoolActivity('運動會')" class="text-sm font-bold px-3.5 py-2 rounded-xl border transition">運動會</button>
+              <button type="button" id="btnSchoolAct_2" onclick="window.toggleSchoolActivity('校外教學')" class="text-sm font-bold px-3.5 py-2 rounded-xl border transition">校外教學</button>
+              <button type="button" id="btnSchoolAct_3" onclick="window.toggleSchoolActivity('停課／補課')" class="text-sm font-bold px-3.5 py-2 rounded-xl border transition">停課／補課</button>
+            </div>
+            <input type="text" id="editSchoolTitle" oninput="window.syncSchoolActivityHighlight()" placeholder="輸入學校活動名稱..." class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base font-bold text-slate-900 focus:ring-2 focus:ring-purple-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- 【分頁5：休假】（川可可棕 / 婷清透青藍 / 全家天空藍） -->
+        <div id="panelLeave" class="hidden space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">休假對象</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" id="btnLeave_Chuan" onclick="window.selectLeavePerson('川')" class="py-2.5 rounded-xl border-2 text-base font-black transition">川</button>
+              <button type="button" id="btnLeave_Ting" onclick="window.selectLeavePerson('婷')" class="py-2.5 rounded-xl border-2 text-base font-black transition">婷</button>
+              <button type="button" id="btnLeave_Family" onclick="window.selectLeavePerson('全家')" class="py-2.5 rounded-xl border-2 text-base font-black transition">全家</button>
+            </div>
+            <input type="hidden" id="editLeavePerson" value="川" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">假別／事由</label>
+            <input type="text" id="editLeaveTitle" placeholder="例如：全天休假、特休、補休..." class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base font-bold text-slate-900 focus:ring-2 focus:ring-cyan-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- 【分頁6：其他事件】（亮黃色；內建 開會 / 家庭聚會 / 其他） -->
+        <div id="panelOther" class="hidden space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">成員對象</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" id="btnOtherP_Chuan" onclick="window.selectOtherPerson('川')" class="py-2.5 rounded-xl border-2 text-base font-black transition">川</button>
+              <button type="button" id="btnOtherP_Ting" onclick="window.selectOtherPerson('婷')" class="py-2.5 rounded-xl border-2 text-base font-black transition">婷</button>
+              <button type="button" id="btnOtherP_Family" onclick="window.selectOtherPerson('全家')" class="py-2.5 rounded-xl border-2 text-base font-black transition">全家</button>
+            </div>
+            <input type="hidden" id="editOtherPerson" value="全家" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">事件快選</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" id="btnOtherCat_meeting" onclick="window.selectOtherCategory('meeting')" class="py-2.5 rounded-xl border-2 text-base font-black transition">💼 開會</button>
+              <button type="button" id="btnOtherCat_family" onclick="window.selectOtherCategory('family')" class="py-2.5 rounded-xl border-2 text-base font-black transition">🏠 家庭聚會</button>
+              <button type="button" id="btnOtherCat_misc" onclick="window.selectOtherCategory('misc')" class="py-2.5 rounded-xl border-2 text-base font-black transition">🔖 其他</button>
+            </div>
+            <input type="hidden" id="editOtherCategory" value="misc" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">事件標題</label>
+            <input type="text" id="editOtherTitle" placeholder="輸入事件標題..." class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base font-bold text-slate-900 focus:ring-2 focus:ring-yellow-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- 通用：時間快速設定 -->
+        <div class="bg-slate-100 border border-slate-200 rounded-2xl p-3 flex flex-wrap gap-2">
+          <button type="button" onclick="window.setTimeRange('00:00', '23:59')" class="text-sm font-bold px-3.5 py-1.5 bg-white hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl transition">全天</button>
+          <button type="button" onclick="window.setTimeRange('08:00', '12:00')" class="text-sm font-bold px-3.5 py-1.5 bg-white hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl transition">上午 (08:00-12:00)</button>
+          <button type="button" onclick="window.setTimeRange('13:00', '17:00')" class="text-sm font-bold px-3.5 py-1.5 bg-white hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl transition">下午 (13:00-17:00)</button>
+        </div>
+
+        <!-- 時間起訖 -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">開始時間</label>
+            <input type="time" id="editStartTime" value="08:00" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-lg font-mono font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">結束時間</label>
+            <input type="time" id="editEndTime" value="08:30" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-lg font-mono font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- 備註 -->
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">備註</label>
+          <textarea id="editNote" rows="2" placeholder="輸入細節提醒、需攜帶物品..." class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+        </div>
+
+        <!-- 底部操作列 -->
+        <div class="pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
+          <button type="button" id="btnDeleteEvent" onclick="window.requestDeleteCurrent()" class="hidden px-4 py-2.5 text-sm sm:text-base font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition">
+            🗑 刪除
+          </button>
+          <div class="flex gap-2.5 ml-auto">
+            <button type="button" onclick="window.closeModal('editModal')" class="px-5 py-2.5 text-base font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">取消</button>
+            <button type="submit" class="px-6 py-2.5 text-base font-black bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl shadow transition">儲存</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 自訂確認視窗（取代 confirm） ==================== -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[80] hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white font-bold text-base" id="confirmTitle">確認操作</div>
+      <div class="p-5 text-sm sm:text-base text-slate-700 leading-relaxed" id="confirmMessage">確定要執行嗎？</div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2" id="confirmButtons"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. Toast 提示訊息 ==================== -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-bold px-5 py-2.5 rounded-full shadow-xl z-[90] hidden no-print"></div>
+
+  <!-- ==================== 6. 核心 JavaScript（無 module，所有函式掛載 window） ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- 常數與設定 ----------
+      var ACCESS_PIN = '0303';
+      var UNLOCK_STORAGE_KEY = 'family_calendar_unlocked_v1';
+
+      var urlParams = new URLSearchParams(window.location.search);
+      var roomKey = urlParams.get('key') || localStorage.getItem('family_room_key') || 'chuan_ting_home';
+      try {
+        if (urlParams.get('key')) localStorage.setItem('family_room_key', roomKey);
+      } catch (e) {}
+
+      var firebaseConfig = {
+        apiKey: "AIzaSyCmKAZ29yrl_kOL6JB03ULSCm8YwdohCrI",
+        authDomain: "family-calendar-e0879.firebaseapp.com",
+        databaseURL: "https://family-calendar-e0879-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "family-calendar-e0879",
+        storageBucket: "family-calendar-e0879.firebasestorage.app",
+        messagingSenderId: "181903569272",
+        appId: "1:181903569272:web:c3cda787ef3e5d3f11d88d",
+        measurementId: "G-YC3QG47BVT"
+      };
+
+      // 台灣國定假日（排除週四自動早到與連續休假用）
+      var TW_NATIONAL_HOLIDAYS = {
+        '2026-01-01': '元旦', '2026-02-15': '小年夜', '2026-02-16': '除夕',
+        '2026-02-17': '春節初一', '2026-02-18': '春節初二', '2026-02-19': '春節初三',
+        '2026-02-20': '春節連假', '2026-02-27': '和平紀念日補假', '2026-02-28': '和平紀念日',
+        '2026-04-03': '兒童節補假', '2026-04-04': '兒童節', '2026-04-05': '清明節',
+        '2026-04-06': '清明節補假', '2026-05-01': '勞動節', '2026-06-19': '端午節',
+        '2026-09-25': '中秋節', '2026-09-28': '教師節', '2026-10-09': '國慶日補假',
+        '2026-10-10': '國慶日', '2026-10-25': '臺灣光復節', '2026-10-26': '光復節補假',
+        '2026-12-25': '行憲紀念日',
+        '2027-01-01': '元旦', '2027-02-05': '除夕', '2027-02-06': '春節初一',
+        '2027-02-07': '春節初二', '2027-02-08': '春節初三', '2027-02-09': '春節補假',
+        '2027-02-10': '春節補假', '2027-02-28': '和平紀念日', '2027-03-01': '和平紀念日補假',
+        '2027-04-04': '兒童節', '2027-04-05': '清明節', '2027-04-06': '兒童節補假',
+        '2027-05-01': '勞動節', '2027-06-09': '端午節', '2027-09-15': '中秋節',
+        '2027-09-28': '教師節', '2027-10-10': '國慶日', '2027-10-11': '國慶日補假',
+        '2027-10-25': '臺灣光復節', '2027-12-25': '行憲紀念日'
+      };
+
+      // ---------- 狀態 ----------
+      var events = {};
+      var db = null;
+      var isOfflineMode = true;
+      var pinBuffer = '';
+      var nowDate = new Date();
+      var currentYear = nowDate.getFullYear();
+      var currentMonth = nowDate.getMonth();
+      var currentView = window.innerWidth < 640 ? 'list' : 'calendar';
+      var toastTimer = null;
+
+      // ---------- 工具函式 ----------
+      function getTodayStr() {
+        var n = new Date();
+        return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (m) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+      }
+
+      function showToast(msg) {
+        var t = document.getElementById('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 3000);
+      }
+
+      function setSyncStatus(connected, text) {
+        var dot = document.getElementById('syncStatusDot');
+        var label = document.getElementById('syncStatusText');
+        if (label) label.textContent = text;
+        if (dot) {
+          dot.className = 'inline-block w-2 h-2 rounded-full ' + (connected ? 'bg-emerald-400' : 'bg-amber-400');
+        }
+      }
+
+      // ---------- 本地快取 ----------
+      function saveLocalCache() {
+        try {
+          localStorage.setItem('family_cache_' + roomKey, JSON.stringify(events));
+        } catch (e) {}
+      }
+
+      function loadLocalCache() {
+        try {
+          var raw = localStorage.getItem('family_cache_' + roomKey);
+          events = raw ? (JSON.parse(raw) || {}) : {};
+        } catch (e) {
+          events = {};
+        }
+      }
+
+      // ---------- Firebase 安全初始化 ----------
+      function initFirebaseSafe() {
+        loadLocalCache();
+        try {
+          var hasPlaceholder = !firebaseConfig.apiKey || firebaseConfig.apiKey.indexOf('請貼上') !== -1;
+          if (hasPlaceholder || typeof window.firebase === 'undefined' || !window.firebase.initializeApp) {
+            isOfflineMode = true;
+            setSyncStatus(false, '本機模式（請填入完整 Firebase 金鑰）');
+            return;
+          }
+          if (!window.firebase.apps.length) {
+            window.firebase.initializeApp(firebaseConfig);
+          }
+          db = window.firebase.database();
+          var dbRef = db.ref('family_schedules/' + roomKey);
+          dbRef.on('value', function (snap) {
+            isOfflineMode = false;
+            events = snap.val() || {};
+            saveLocalCache();
+            setSyncStatus(true, '雲端已同步');
+            window.renderAll();
+          }, function () {
+            isOfflineMode = true;
+            setSyncStatus(false, '本機模式');
+            loadLocalCache();
+            window.renderAll();
+          });
+        } catch (err) {
+          isOfflineMode = true;
+          setSyncStatus(false, '本機模式');
+        }
+      }
+
+      function persistUpdates(updatesMap) {
+        // 先立即更新本地狀態與畫面，確保離線也即時生效
+        var prefix = 'family_schedules/' + roomKey + '/';
+        Object.keys(updatesMap).forEach(function (path) {
+          if (path.indexOf(prefix) === 0) {
+            var key = path.slice(prefix.length);
+            if (updatesMap[path] === null) {
+              delete events[key];
+            } else {
+              events[key] = updatesMap[path];
+            }
+          }
+        });
+        saveLocalCache();
+        window.renderAll();
+
+        if (!isOfflineMode && db) {
+          try {
+            db.ref().update(updatesMap).catch(function () {
+              isOfflineMode = true;
+              setSyncStatus(false, '本機模式');
+            });
+          } catch (e) {
+            isOfflineMode = true;
+            setSyncStatus(false, '本機模式');
+          }
+        }
+      }
+
+      // ---------- 密碼鎖屏 ----------
+      function renderPinDots() {
+        for (var i = 0; i < 4; i++) {
+          var dot = document.getElementById('pinDot' + i);
+          if (!dot) continue;
+          if (i < pinBuffer.length) {
+            dot.className = 'w-4 h-4 rounded-full border-2 border-indigo-600 bg-indigo-600 scale-110 transition-all duration-150';
+          } else {
+            dot.className = 'w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150';
+          }
+        }
+      }
+
+      function showMainApp() {
+        var lock = document.getElementById('pinLockScreen');
+        var app = document.getElementById('mainApp');
+        if (lock) lock.classList.add('hidden');
+        if (app) {
+          app.classList.remove('hidden');
+          app.classList.add('flex');
+        }
+        window.renderAll();
+      }
+
+      function verifyPin() {
+        if (pinBuffer === ACCESS_PIN) {
+          var rem = document.getElementById('rememberDeviceCheck');
+          try {
+            if (rem && rem.checked) localStorage.setItem(UNLOCK_STORAGE_KEY, '1');
+            else localStorage.removeItem(UNLOCK_STORAGE_KEY);
+          } catch (e) {}
+          document.getElementById('pinErrorMsg').textContent = '';
+          showMainApp();
+        } else {
+          document.getElementById('pinErrorMsg').textContent = '密碼錯誤，請重新輸入';
+          var card = document.getElementById('pinCard');
+          if (card) {
+            card.classList.remove('pin-shake');
+            void card.offsetWidth;
+            card.classList.add('pin-shake');
+          }
+          pinBuffer = '';
+          renderPinDots();
+        }
+      }
+
+      window.pressPinDigit = function (d) {
+        if (pinBuffer.length >= 4) return;
+        document.getElementById('pinErrorMsg').textContent = '';
+        pinBuffer += String(d);
+        renderPinDots();
+        if (pinBuffer.length === 4) {
+          setTimeout(verifyPin, 120);
+        }
+      };
+
+      window.backspacePin = function () {
+        if (pinBuffer.length > 0) {
+          pinBuffer = pinBuffer.slice(0, -1);
+          renderPinDots();
+        }
+      };
+
+      window.clearPinInput = function () {
+        pinBuffer = '';
+        document.getElementById('pinErrorMsg').textContent = '';
+        renderPinDots();
+      };
+
+      window.lockApp = function () {
+        try { localStorage.removeItem(UNLOCK_STORAGE_KEY); } catch (e) {}
+        pinBuffer = '';
+        renderPinDots();
+        document.getElementById('pinErrorMsg').textContent = '';
+        var lock = document.getElementById('pinLockScreen');
+        var app = document.getElementById('mainApp');
+        if (app) {
+          app.classList.add('hidden');
+          app.classList.remove('flex');
+        }
+        if (lock) lock.classList.remove('hidden');
+      };
+
+      // 實體鍵盤支援（鎖屏顯示時）
+      document.addEventListener('keydown', function (e) {
+        var lock = document.getElementById('pinLockScreen');
+        if (!lock || lock.classList.contains('hidden')) return;
+        if (e.key >= '0' && e.key <= '9') {
+          window.pressPinDigit(e.key);
+        } else if (e.key === 'Backspace') {
+          window.backspacePin();
+        } else if (e.key === 'Enter' && pinBuffer.length === 4) {
+          verifyPin();
+        } else if (e.key === 'Escape') {
+          window.clearPinInput();
+        }
+      });
+
+      // ---------- 舊資料格式相容正規化 ----------
+      function normalizeItem(raw) {
+        if (!raw || typeof raw !== 'object') return raw;
+        var item = Object.assign({}, raw);
+        var t = item.entryType || 'other';
+        var st = item.subType || '';
+        var p = item.person || '';
+        if (p === '全家/共同' || p === '共同休假') p = '全家';
+        item.person = p;
+
+        if (t === 'chuan') {
+          if (st === 'meeting') {
+            item.entryType = 'other';
+            item.subType = 'meeting';
+            item.person = p || '川';
+            item.title = item.title || '開會';
+          } else {
+            item.entryType = 'early';
+            item.person = p || '川';
+            item.subLabel = item.subLabel || item.title || '回收作業';
+            item.title = '早到';
+          }
+        } else if (t === 'meeting') {
+          item.entryType = 'other';
+          item.subType = 'meeting';
+          item.title = item.title || '開會';
+        } else if (t === 'other' && st === 'admin') {
+          item.entryType = 'school';
+          item.person = p || '全家';
+          item.title = item.title || '小孩學校活動';
+        } else if (t === 'duty') {
+          item.person = p || '婷';
+        } else if (t === 'early') {
+          item.person = p || '川';
+        }
+        return item;
+      }
+
+      // ---------- 色系樣式表 ----------
+      function getEventStyle(item) {
+        var t = item.entryType || 'other';
+        var p = item.person || '';
+
+        if (t === 'early') {
+          if (p === '婷') {
+            return {
+              card: 'bg-gradient-to-br from-rose-50 via-rose-100/85 to-rose-200/85 hover:from-rose-100 hover:to-rose-200 border-rose-400 border-l-rose-600',
+              time: 'text-rose-900', title: 'text-rose-950', sub: 'text-rose-800',
+              badgeText: '🌸 婷・早到', badgeClass: 'bg-rose-600 text-white'
+            };
+          }
+          return {
+            card: 'bg-gradient-to-br from-orange-100 via-orange-100 to-orange-200/80 hover:from-orange-200/90 hover:to-orange-200 border-orange-400 border-l-orange-600',
+            time: 'text-orange-900', title: 'text-orange-950', sub: 'text-orange-800',
+            badgeText: '♻️ 川・早到', badgeClass: 'bg-orange-600 text-white'
+          };
+        }
+
+        if (t === 'duty') {
+          if (p === '川') {
+            return {
+              card: 'bg-gradient-to-br from-slate-100 via-slate-200/80 to-slate-300/75 hover:from-slate-200 hover:to-slate-300 border-slate-500 border-l-slate-700',
+              time: 'text-slate-700', title: 'text-slate-900', sub: 'text-slate-700',
+              badgeText: '🛡️ 川・值班', badgeClass: 'bg-slate-700 text-white'
+            };
+          }
+          return {
+            card: 'bg-gradient-to-br from-indigo-100 via-indigo-200/80 to-indigo-300/75 hover:from-indigo-100 hover:to-indigo-300/90 border-indigo-500 border-l-indigo-700',
+            time: 'text-indigo-900', title: 'text-indigo-950', sub: 'text-indigo-800',
+            badgeText: '🚨 婷・值班', badgeClass: 'bg-indigo-700 text-white'
+          };
+        }
+
+        if (t === 'clinic') {
+          return {
+            card: 'bg-gradient-to-br from-emerald-50 via-emerald-100/85 to-emerald-200/80 hover:from-emerald-100 hover:to-emerald-200/90 border-emerald-400 border-l-emerald-600',
+            time: 'text-emerald-900', title: 'text-emerald-950', sub: 'text-emerald-800',
+            badgeText: '🏥 小孩就診', badgeClass: 'bg-emerald-600 text-white'
+          };
+        }
+
+        if (t === 'school') {
+          return {
+            card: 'bg-gradient-to-br from-purple-50 via-purple-100/85 to-purple-200/85 hover:from-purple-100 hover:to-purple-200 border-purple-400 border-l-purple-600',
+            time: 'text-purple-900', title: 'text-purple-950', sub: 'text-purple-800',
+            badgeText: '🎒 學校活動', badgeClass: 'bg-purple-600 text-white'
+          };
+        }
+
+        if (t === 'leave') {
+          if (p === '婷') {
+            return {
+              card: 'bg-gradient-to-br from-cyan-50 via-cyan-100/85 to-cyan-200/75 hover:from-cyan-100 hover:to-cyan-200 border-cyan-400 border-l-cyan-600',
+              time: 'text-cyan-900', title: 'text-cyan-950', sub: 'text-cyan-800',
+              badgeText: '🏖 婷・休假', badgeClass: 'bg-cyan-600 text-white'
+            };
+          }
+          if (p === '全家') {
+            return {
+              card: 'bg-gradient-to-br from-sky-50 via-sky-100/85 to-sky-200/85 hover:from-sky-100 hover:to-sky-200 border-sky-400 border-l-sky-600',
+              time: 'text-sky-900', title: 'text-sky-950', sub: 'text-sky-800',
+              badgeText: '🏖 全家休假', badgeClass: 'bg-sky-600 text-white'
+            };
+          }
+          return {
+            card: 'bg-gradient-to-br from-[#f6ede3] via-[#ead7c5] to-[#dcc0a6] hover:from-[#efe2d4] hover:to-[#d2b193] border-[#a87b56] border-l-[#78350f]',
+            time: 'text-[#6b3b1e]', title: 'text-[#3b1d0e]', sub: 'text-[#593018]',
+            badgeText: '🏖 川・休假', badgeClass: 'bg-[#78350f] text-white'
+          };
+        }
+
+        // 其他事件（亮黃色）
+        var st = item.subType || 'misc';
+        var bText = st === 'meeting' ? '💼 開會' : (st === 'family' ? '🏠 家庭聚會' : '📌 其他');
+        return {
+          card: 'bg-gradient-to-br from-yellow-50 via-yellow-100/90 to-yellow-200/85 hover:from-yellow-100 hover:to-yellow-200 border-yellow-400 border-l-yellow-500',
+          time: 'text-yellow-900', title: 'text-yellow-950', sub: 'text-yellow-800',
+          badgeText: bText, badgeClass: 'bg-yellow-400 text-yellow-950'
+        };
+      }
+
+      // ---------- 取得當月資料（含每週四自動川・早到） ----------
+      function getMonthEvents(year, month) {
+        var prefix = year + '-' + String(month + 1).padStart(2, '0');
+        var list = [];
+        Object.keys(events || {}).forEach(function (k) {
+          var e = events[k];
+          if (e && !e.deleted && e.date && e.date.indexOf(prefix) === 0) {
+            list.push(normalizeItem(e));
+          }
+        });
+
+        var daysInMonth = new Date(year, month + 1, 0).getDate();
+        for (var d = 1; d <= daysInMonth; d++) {
+          var dObj = new Date(year, month, d);
+          if (dObj.getDay() !== 4) continue;
+          var dStr = prefix + '-' + String(d).padStart(2, '0');
+          if (TW_NATIONAL_HOLIDAYS[dStr]) continue;
+          var autoId = 'auto_early_' + dStr;
+          if (events && events[autoId]) continue;
+          list.push({
+            id: autoId,
+            entryType: 'early',
+            person: '川',
+            title: '早到',
+            subLabel: '回收作業',
+            date: dStr,
+            startTime: '08:00',
+            endTime: '08:30',
+            note: '',
+            isAuto: true
+          });
+        }
+        return list;
+      }
+
+      function isAfternoon(t) {
+        var h = parseInt(String(t || '').split(':')[0], 10);
+        return !isNaN(h) && h >= 12;
+      }
+
+      // ---------- 渲染 ----------
+      window.renderAll = function () {
+        var roc = currentYear - 1911;
+        document.getElementById('currentMonthLabel').textContent = currentYear + '年 ' + (currentMonth + 1) + '月';
+        document.getElementById('rocYearBadge').textContent = '民國 ' + roc + ' 年';
+        document.getElementById('printMonthTitle').textContent = currentYear + '年 ' + (currentMonth + 1) + '月 (民國 ' + roc + ' 年)';
+
+        var monthAll = getMonthEvents(currentYear, currentMonth);
+        var sEarly = 0, sDuty = 0, sClinic = 0, sSchool = 0, sLeave = 0, sOther = 0;
+        monthAll.forEach(function (it) {
+          if (it.entryType === 'early') sEarly++;
+          else if (it.entryType === 'duty') sDuty++;
+          else if (it.entryType === 'clinic') sClinic++;
+          else if (it.entryType === 'school') sSchool++;
+          else if (it.entryType === 'leave') sLeave++;
+          else sOther++;
+        });
+        document.getElementById('statTotal').textContent = monthAll.length;
+        document.getElementById('statEarly').textContent = sEarly;
+        document.getElementById('statDuty').textContent = sDuty;
+        document.getElementById('statClinic').textContent = sClinic;
+        document.getElementById('statSchool').textContent = sSchool;
+        document.getElementById('statLeave').textContent = sLeave;
+        document.getElementById('statOther').textContent = sOther;
+        document.getElementById('printSummaryText').textContent =
+          '早到 ' + sEarly + ' / 值班 ' + sDuty + ' / 就診 ' + sClinic + ' / 學校 ' + sSchool + ' / 休假 ' + sLeave + ' / 其他 ' + sOther;
+
+        var kw = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+        var fv = document.getElementById('typeFilter').value;
+
+        var filtered = monthAll.filter(function (it) {
+          if (fv === 'EARLY_ALL' && it.entryType !== 'early') return false;
+          if (fv === 'EARLY_CHUAN' && !(it.entryType === 'early' && it.person !== '婷')) return false;
+          if (fv === 'EARLY_TING' && !(it.entryType === 'early' && it.person === '婷')) return false;
+          if (fv === 'DUTY_ALL' && it.entryType !== 'duty') return false;
+          if (fv === 'DUTY_TING' && !(it.entryType === 'duty' && it.person !== '川')) return false;
+          if (fv === 'DUTY_CHUAN' && !(it.entryType === 'duty' && it.person === '川')) return false;
+          if (fv === 'CLINIC' && it.entryType !== 'clinic') return false;
+          if (fv === 'SCHOOL' && it.entryType !== 'school') return false;
+          if (fv === 'LEAVE_ALL' && it.entryType !== 'leave') return false;
+          if (fv === 'LEAVE_CHUAN' && !(it.entryType === 'leave' && it.person === '川')) return false;
+          if (fv === 'LEAVE_TING' && !(it.entryType === 'leave' && it.person === '婷')) return false;
+          if (fv === 'LEAVE_FAMILY' && !(it.entryType === 'leave' && it.person === '全家')) return false;
+          if (fv === 'OTHER' && it.entryType !== 'other') return false;
+
+          if (kw) {
+            var hay = ((it.person || '') + ' ' + (it.title || '') + ' ' + (it.subLabel || '') + ' ' + (it.note || '')).toLowerCase();
+            if (hay.indexOf(kw) === -1) return false;
+          }
+          return true;
+        });
+
+        renderCalendar(filtered);
+        renderList(filtered);
+        updateViewUI();
+      };
+
+      function createCard(item) {
+        var st = getEventStyle(item);
+        var div = document.createElement('div');
+        div.className = 'event-card cursor-pointer rounded-md border border-l-4 ' + st.card + ' px-2 py-1.5 transition';
+        div.onclick = function () { window.openEditModal(item.id, null); };
+
+        var timeLabel = item.endTime ? (item.startTime + '-' + item.endTime) : (item.startTime || '');
+        var subText = '';
+        if (item.entryType === 'early' || item.entryType === 'clinic') subText = item.subLabel || '';
+        else if (item.entryType === 'school' || item.entryType === 'other') subText = item.person || '';
+        else if (item.entryType === 'duty' && item.person !== '川') subText = item.dutySubLabel || '';
+
+        div.innerHTML =
+          '<div class="flex items-center justify-between gap-1">' +
+            '<span class="card-time font-mono text-[11px] sm:text-xs font-bold ' + st.time + ' truncate">' + escapeHtml(timeLabel) + '</span>' +
+            '<span class="card-badge text-[12px] sm:text-[13px] font-black ' + st.badgeClass + ' px-1.5 py-0.5 rounded leading-none whitespace-nowrap shrink-0">' + escapeHtml(st.badgeText) + '</span>' +
+          '</div>' +
+          '<div class="card-title font-black text-sm sm:text-[15px] leading-snug break-all mt-0.5 ' + st.title + '">' + escapeHtml(item.title || '') + '</div>' +
+          (subText ? '<div class="card-sub text-xs sm:text-[13px] font-bold mt-0.5 ' + st.sub + '">' + escapeHtml(subText) + '</div>' : '') +
+          (item.note ? '<div class="card-note text-[11px] text-slate-800 font-bold mt-1 bg-white/90 border border-slate-300 px-1.5 py-0.5 rounded truncate">📝 ' + escapeHtml(item.note) + '</div>' : '');
+        return div;
+      }
+
+      function renderCalendar(items) {
+        var tbody = document.getElementById('calendarCells');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        var firstDay = new Date(currentYear, currentMonth, 1);
+        var startCol = (firstDay.getDay() + 6) % 7;
+        var daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+        var prevDays = new Date(currentYear, currentMonth, 0).getDate();
+        var totalWeeks = Math.ceil((startCol + daysInMonth) / 7);
+        var todayStr = getTodayStr();
+
+        var byDate = {};
+        items.forEach(function (it) {
+          if (!byDate[it.date]) byDate[it.date] = [];
+          byDate[it.date].push(it);
+        });
+        Object.keys(byDate).forEach(function (d) {
+          byDate[d].sort(function (a, b) { return (a.startTime || '').localeCompare(b.startTime || ''); });
+        });
+
+        for (var w = 0; w < totalWeeks; w++) {
+          var tr = document.createElement('tr');
+          for (var c = 0; c < 7; c++) {
+            var dayNum = w * 7 + c - startCol + 1;
+            var td = document.createElement('td');
+
+            if (dayNum < 1 || dayNum > daysInMonth) {
+              var otherText = dayNum < 1
+                ? ((currentMonth === 0 ? 12 : currentMonth) + '/' + (prevDays + dayNum))
+                : ((currentMonth + 2 > 12 ? 1 : currentMonth + 2) + '/' + (dayNum - daysInMonth));
+              td.className = 'cal-cell bg-slate-100/90 p-1.5';
+              td.innerHTML = '<div class="cal-cell-inner min-h-[120px] sm:min-h-[160px]"><span class="text-xs font-bold text-slate-400">' + otherText + '</span></div>';
+              tr.appendChild(td);
+              continue;
+            }
+
+            var dStr = currentYear + '-' + String(currentMonth + 1).padStart(2, '0') + '-' + String(dayNum).padStart(2, '0');
+            var isToday = dStr === todayStr;
+            var isWeekend = c >= 5;
+            var holiday = TW_NATIONAL_HOLIDAYS[dStr] || '';
+            var dayItems = byDate[dStr] || [];
+
+            var bgCls = 'bg-[#fafaf9] hover:bg-[#f5f5f4]';
+            if (isToday) bgCls = 'bg-indigo-50/90';
+            else if (holiday) bgCls = 'bg-rose-50/85';
+            else if (isWeekend) bgCls = 'bg-orange-50/60';
+
+            td.className = 'cal-cell p-1 sm:p-1.5 group ' + bgCls;
+
+            var inner = document.createElement('div');
+            inner.className = 'cal-cell-inner min-h-[120px] sm:min-h-[165px] flex flex-col';
+
+            var dayBadge = 'text-slate-800';
+            if (isToday) dayBadge = 'bg-indigo-600 text-white';
+            else if (holiday) dayBadge = 'bg-rose-200/80 text-rose-800';
+            else if (isWeekend) dayBadge = 'text-orange-800';
+
+            var hdr = document.createElement('div');
+            hdr.className = 'flex items-center justify-between gap-1 mb-1 pb-1 border-b border-slate-300';
+            hdr.innerHTML =
+              '<div class="flex items-center gap-1 min-w-0">' +
+                '<span class="text-sm sm:text-base font-black w-7 h-7 shrink-0 flex items-center justify-center rounded-full ' + dayBadge + '">' + dayNum + '</span>' +
+                (holiday ? '<span class="text-[11px] font-bold bg-rose-600 text-white px-1.5 py-0.5 rounded truncate">' + escapeHtml(holiday) + '</span>' : '') +
+              '</div>' +
+              '<button type="button" onclick="window.openEditModal(null, \'' + dStr + '\')" title="新增行程" class="no-print text-sm font-black text-slate-400 hover:text-indigo-700 px-1 rounded transition">＋</button>';
+            inner.appendChild(hdr);
+
+            var listDiv = document.createElement('div');
+            listDiv.className = 'cal-cards-list flex flex-col gap-1.5 flex-1';
+
+            var am = dayItems.filter(function (x) { return !isAfternoon(x.startTime); });
+            var pm = dayItems.filter(function (x) { return isAfternoon(x.startTime); });
+            am.forEach(function (x) { listDiv.appendChild(createCard(x)); });
+            if (am.length > 0 && pm.length > 0) {
+              var divLine = document.createElement('div');
+              divLine.className = 'ampm-divider';
+              divLine.textContent = '下午';
+              listDiv.appendChild(divLine);
+            }
+            pm.forEach(function (x) { listDiv.appendChild(createCard(x)); });
+
+            inner.appendChild(listDiv);
+            td.appendChild(inner);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+      }
+
+      function renderList(items) {
+        var box = document.getElementById('listView');
+        if (!box) return;
+        box.innerHTML = '';
+
+        if (!items.length) {
+          box.innerHTML = '<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-300">目前篩選條件下無行程紀錄</div>';
+          return;
+        }
+
+        var sorted = items.slice().sort(function (a, b) {
+          if (a.date !== b.date) return a.date.localeCompare(b.date);
+          return (a.startTime || '').localeCompare(b.startTime || '');
+        });
+
+        var weeks = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+        var lastDate = '';
+        sorted.forEach(function (it) {
+          if (it.date !== lastDate) {
+            lastDate = it.date;
+            var dObj = new Date(it.date + 'T00:00:00');
+            var parts = it.date.split('-');
+            var hol = TW_NATIONAL_HOLIDAYS[it.date] || '';
+            var dh = document.createElement('div');
+            dh.className = 'text-sm font-black text-slate-800 pt-2 pb-1 px-1 flex items-center justify-between';
+            dh.innerHTML =
+              '<div class="flex items-center gap-2">' +
+                '<span>📅 ' + (Number(parts[0]) - 1911) + '/' + parts[1] + '/' + parts[2] + ' (' + weeks[dObj.getDay()] + ')</span>' +
+                (hol ? '<span class="text-xs bg-rose-600 text-white px-2 py-0.5 rounded font-bold">' + escapeHtml(hol) + '</span>' : '') +
+              '</div>' +
+              '<button type="button" onclick="window.openEditModal(null, \'' + it.date + '\')" class="text-indigo-700 hover:underline font-bold">＋ 新增</button>';
+            box.appendChild(dh);
+          }
+
+          var st = getEventStyle(it);
+          var row = document.createElement('div');
+          row.className = 'event-card rounded-xl border border-l-4 ' + st.card + ' p-3.5 cursor-pointer flex items-center justify-between gap-3';
+          row.onclick = function () { window.openEditModal(it.id, null); };
+
+          var timeLabel = it.endTime ? (it.startTime + ' ~ ' + it.endTime) : (it.startTime || '');
+          var subText = '';
+          if (it.entryType === 'early' || it.entryType === 'clinic') subText = it.subLabel || '';
+          else if (it.entryType === 'school' || it.entryType === 'other') subText = it.person || '';
+          else if (it.entryType === 'duty' && it.person !== '川') subText = it.dutySubLabel || '';
+
+          row.innerHTML =
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex items-center flex-wrap gap-2 mb-1">' +
+                '<span class="font-mono text-xs sm:text-sm font-bold px-2 py-0.5 rounded bg-white border border-slate-300 ' + st.time + '">' + escapeHtml(timeLabel) + '</span>' +
+                '<span class="font-black text-base sm:text-lg ' + st.title + '">' + escapeHtml(it.title || '') + '</span>' +
+                '<span class="text-xs sm:text-sm font-black ' + st.badgeClass + ' px-2 py-0.5 rounded whitespace-nowrap">' + escapeHtml(st.badgeText) + '</span>' +
+              '</div>' +
+              (subText ? '<div class="text-sm font-bold ' + st.sub + '">' + escapeHtml(subText) + '</div>' : '') +
+              (it.note ? '<div class="text-xs sm:text-sm text-slate-800 font-bold mt-1.5 bg-white/90 border border-slate-300 px-2.5 py-1 rounded-lg">📝 ' + escapeHtml(it.note) + '</div>' : '') +
+            '</div>' +
+            '<div class="text-slate-600 text-base font-bold">✎</div>';
+          box.appendChild(row);
+        });
+      }
+
+      // ---------- 月份與視圖切換 ----------
+      window.changeMonth = function (delta) {
+        currentMonth += delta;
+        if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+        if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+        window.renderAll();
+      };
+
+      window.goToday = function () {
+        var n = new Date();
+        currentYear = n.getFullYear();
+        currentMonth = n.getMonth();
+        window.renderAll();
+      };
+
+      function updateViewUI() {
+        var isCal = currentView === 'calendar';
+        document.getElementById('calendarView').classList.toggle('hidden', !isCal);
+        document.getElementById('listView').classList.toggle('hidden', isCal);
+        document.getElementById('btnViewCalendar').className = isCal
+          ? 'px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+        document.getElementById('btnViewList').className = !isCal
+          ? 'px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      }
+
+      window.setView = function (v) {
+        currentView = v;
+        updateViewUI();
+      };
+
+      // ---------- 編輯彈窗控制 ----------
+      window.openModal = function (id) {
+        var el = document.getElementById(id);
+        if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+      };
+
+      window.closeModal = function (id) {
+        var el = document.getElementById(id);
+        if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+      };
+
+      window.setTimeRange = function (s, e) {
+        document.getElementById('editStartTime').value = s;
+        document.getElementById('editEndTime').value = e;
+      };
+
+      window.switchEntryType = function (type) {
+        document.getElementById('editEntryType').value = type;
+        var isEdit = !!document.getElementById('editId').value;
+        var map = {
+          early: { tab: 'tabEarly', panel: 'panelEarly', active: 'bg-orange-500 text-white shadow-xs' },
+          duty: { tab: 'tabDuty', panel: 'panelDuty', active: 'bg-indigo-700 text-white shadow-xs' },
+          clinic: { tab: 'tabClinic', panel: 'panelClinic', active: 'bg-emerald-600 text-white shadow-xs' },
+          school: { tab: 'tabSchool', panel: 'panelSchool', active: 'bg-purple-600 text-white shadow-xs' },
+          leave: { tab: 'tabLeave', panel: 'panelLeave', active: 'bg-cyan-600 text-white shadow-xs' },
+          other: { tab: 'tabOther', panel: 'panelOther', active: 'bg-yellow-400 text-yellow-950 shadow-xs' }
+        };
+        Object.keys(map).forEach(function (k) {
+          var cfg = map[k];
+          var tabEl = document.getElementById(cfg.tab);
+          var panEl = document.getElementById(cfg.panel);
+          if (tabEl) {
+            tabEl.className = 'sm:flex-1 py-2.5 px-2 rounded-xl text-sm font-black whitespace-nowrap transition ' +
+              (k === type ? cfg.active : 'text-slate-600 hover:bg-white hover:text-slate-900');
+          }
+          if (panEl) panEl.classList.toggle('hidden', k !== type);
+        });
+
+        var showEndDate = (type === 'leave' && !isEdit);
+        document.getElementById('fieldEndDateWrap').classList.toggle('hidden', !showEndDate);
+        document.getElementById('leaveRangeOptions').classList.toggle('hidden', !showEndDate);
+        document.getElementById('editDateLabel').textContent = showEndDate ? '開始日期' : '日期';
+        if (showEndDate) window.updateLeaveRangePreview();
+
+        if (!isEdit) {
+          if (type === 'duty') {
+            var dp = document.getElementById('editDutyPerson').value || '婷';
+            if (dp === '川') window.setTimeRange('16:30', '18:00');
+            else window.setTimeRange('00:00', '17:30');
+          } else if (type === 'leave') {
+            window.setTimeRange('00:00', '23:59');
+          }
+        }
+      };
+
+      // 早到
+      window.selectEarlyPerson = function (p) {
+        document.getElementById('editEarlyPerson').value = p;
+        document.getElementById('btnEarlyPerson_Chuan').className = p === '川'
+          ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-orange-100 border-orange-500 text-orange-950'
+          : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-orange-50';
+        document.getElementById('btnEarlyPerson_Ting').className = p === '婷'
+          ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-rose-100 border-rose-500 text-rose-950'
+          : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-rose-50';
+        if (!document.getElementById('editId').value) {
+          document.getElementById('editEarlyTitle').value = p === '川' ? '回收作業' : '';
+        }
+      };
+
+      // 值班
+      window.selectDutyPerson = function (p) {
+        document.getElementById('editDutyPerson').value = p;
+        document.getElementById('btnDutyPerson_Ting').className = p === '婷'
+          ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-indigo-100 border-indigo-600 text-indigo-950'
+          : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-indigo-50';
+        document.getElementById('btnDutyPerson_Chuan').className = p === '川'
+          ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-slate-200 border-slate-600 text-slate-900'
+          : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-slate-100';
+        document.getElementById('dutyTingWrap').classList.toggle('hidden', p !== '婷');
+        document.getElementById('dutyChuanWrap').classList.toggle('hidden', p !== '川');
+
+        if (!document.getElementById('editId').value) {
+          if (p === '川') {
+            document.getElementById('editDutyChuanTitle').value = '值班';
+            window.setTimeRange('16:30', '18:00');
+          } else {
+            window.setTimeRange('00:00', '17:30');
+          }
+        }
+        updateDutyPreview();
+      };
+
+      window.selectDutyType = function (val) {
+        document.getElementById('editDutyType').value = val;
+        document.getElementById('btnDutyOuter1').className = val === '外勤一'
+          ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-indigo-100 border-indigo-600 text-indigo-950'
+          : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-indigo-50';
+        document.getElementById('btnDutyOuter2').className = val === '外勤二'
+          ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-indigo-100 border-indigo-600 text-indigo-950'
+          : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-indigo-50';
+        updateDutyPreview();
+      };
+
+      function updateDutyPreview() {
+        var el = document.getElementById('dutySchedulePreview');
+        if (!el) return;
+        var dt = document.getElementById('editDutyType').value || '外勤一';
+        var ds = document.getElementById('editDate').value || '值班當天';
+        el.innerHTML = '✅ 婷・' + escapeHtml(dt) + '：僅標記 <strong>' + escapeHtml(ds) + '</strong> 當天（預設 00:00-17:30）';
+      }
+
+      // 小孩就診
+      window.selectClinicTitle = function (val) {
+        document.getElementById('editClinicTitle').value = val;
+        window.syncClinicTitleHighlight();
+      };
+
+      window.syncClinicTitleHighlight = function () {
+        var cur = (document.getElementById('editClinicTitle').value || '').trim();
+        var map = { '氣喘門診': 'btnClinic_asthma', '感冒門診': 'btnClinic_cold', '其他門診': 'btnClinic_other' };
+        Object.keys(map).forEach(function (k) {
+          var el = document.getElementById(map[k]);
+          if (el) {
+            el.className = cur === k
+              ? 'text-sm font-bold px-3.5 py-2 rounded-xl border transition bg-emerald-600 text-white border-emerald-700 shadow-sm'
+              : 'text-sm font-bold px-3.5 py-2 rounded-xl border transition bg-white hover:bg-emerald-50 text-emerald-900 border-emerald-300';
+          }
+        });
+      };
+
+      window.toggleClinicHospital = function (name) {
+        var inp = document.getElementById('editClinicHospital');
+        inp.value = (inp.value === name) ? '' : name;
+        window.syncClinicHospitalHighlight();
+      };
+
+      window.syncClinicHospitalHighlight = function () {
+        var cur = document.getElementById('editClinicHospital').value || '';
+        var list = ['土城長庚醫院', '莊園親子診所', '城安診所'];
+        list.forEach(function (name, idx) {
+          var el = document.getElementById('btnHospital_' + idx);
+          if (el) {
+            el.className = cur === name
+              ? 'text-sm font-bold px-3.5 py-2 rounded-xl border transition bg-emerald-600 text-white border-emerald-700 shadow-sm'
+              : 'text-sm font-bold px-3.5 py-2 rounded-xl border transition bg-white hover:bg-emerald-50 text-emerald-900 border-emerald-300';
+          }
+        });
+      };
+
+      // 小孩學校活動
+      window.selectSchoolPerson = function (p) {
+        document.getElementById('editSchoolPerson').value = p;
+        var map = { '川': 'btnSchoolP_Chuan', '婷': 'btnSchoolP_Ting', '全家': 'btnSchoolP_Family' };
+        Object.keys(map).forEach(function (k) {
+          var el = document.getElementById(map[k]);
+          if (el) {
+            el.className = k === p
+              ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-purple-100 border-purple-600 text-purple-950'
+              : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-purple-50';
+          }
+        });
+      };
+
+      window.toggleSchoolActivity = function (name) {
+        var inp = document.getElementById('editSchoolTitle');
+        inp.value = (inp.value === name) ? '' : name;
+        window.syncSchoolActivityHighlight();
+      };
+
+      window.syncSchoolActivityHighlight = function () {
+        var cur = (document.getElementById('editSchoolTitle').value || '').trim();
+        var list = ['親師座談', '運動會', '校外教學', '停課／補課'];
+        list.forEach(function (name, idx) {
+          var el = document.getElementById('btnSchoolAct_' + idx);
+          if (el) {
+            el.className = cur === name
+              ? 'text-sm font-bold px-3.5 py-2 rounded-xl border transition bg-purple-600 text-white border-purple-700 shadow-sm'
+              : 'text-sm font-bold px-3.5 py-2 rounded-xl border transition bg-white hover:bg-purple-50 text-purple-900 border-purple-300';
+          }
+        });
+      };
+
+      // 休假
+      window.selectLeavePerson = function (p) {
+        document.getElementById('editLeavePerson').value = p;
+        document.getElementById('btnLeave_Chuan').className = p === '川'
+          ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-[#ead7c5] border-[#78350f] text-[#3b1d0e]'
+          : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-[#f6ede3]';
+        document.getElementById('btnLeave_Ting').className = p === '婷'
+          ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-cyan-100 border-cyan-600 text-cyan-950'
+          : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-cyan-50';
+        document.getElementById('btnLeave_Family').className = p === '全家'
+          ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-sky-100 border-sky-500 text-sky-950'
+          : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-sky-50';
+      };
+
+      function getLeaveTargetDates() {
+        var s = document.getElementById('editDate').value;
+        var e = document.getElementById('editEndDate').value;
+        var skip = document.getElementById('editSkipHolidays').checked;
+        if (!s) return [];
+        if (!e || e <= s) return [s];
+
+        var res = [];
+        var cur = new Date(s + 'T00:00:00');
+        var end = new Date(e + 'T00:00:00');
+        var guard = 0;
+        while (cur <= end && guard < 90) {
+          var iso = cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0');
+          var dow = cur.getDay();
+          if (!skip || (dow !== 0 && dow !== 6 && !TW_NATIONAL_HOLIDAYS[iso])) {
+            res.push(iso);
+          }
+          cur.setDate(cur.getDate() + 1);
+          guard++;
+        }
+        return res.length ? res : [s];
+      }
+
+      window.updateLeaveRangePreview = function () {
+        var dates = getLeaveTargetDates();
+        var badge = document.getElementById('leaveRangeBadge');
+        if (badge) badge.textContent = dates.length > 1 ? ('將自動建立共 ' + dates.length + ' 天') : '單日休假 (共 1 天)';
+      };
+
+      window.onEditDateChange = function () {
+        window.updateLeaveRangePreview();
+        updateDutyPreview();
+      };
+
+      // 其他事件
+      window.selectOtherPerson = function (p) {
+        document.getElementById('editOtherPerson').value = p;
+        var map = { '川': 'btnOtherP_Chuan', '婷': 'btnOtherP_Ting', '全家': 'btnOtherP_Family' };
+        Object.keys(map).forEach(function (k) {
+          var el = document.getElementById(map[k]);
+          if (el) {
+            el.className = k === p
+              ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-yellow-200 border-yellow-500 text-yellow-950'
+              : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-yellow-50';
+          }
+        });
+      };
+
+      window.selectOtherCategory = function (cat) {
+        document.getElementById('editOtherCategory').value = cat;
+        ['meeting', 'family', 'misc'].forEach(function (k) {
+          var el = document.getElementById('btnOtherCat_' + k);
+          if (el) {
+            el.className = k === cat
+              ? 'py-2.5 rounded-xl border-2 text-base font-black transition bg-yellow-300 border-yellow-600 text-yellow-950'
+              : 'py-2.5 rounded-xl border-2 text-base font-black transition bg-white border-slate-200 text-slate-700 hover:bg-yellow-50';
+          }
+        });
+
+        var isEdit = !!document.getElementById('editId').value;
+        if (!isEdit) {
+          if (cat === 'meeting') {
+            document.getElementById('editOtherTitle').value = '開會';
+            window.setTimeRange('12:00', '13:30');
+          } else if (cat === 'family') {
+            document.getElementById('editOtherTitle').value = '家庭聚會';
+          } else {
+            document.getElementById('editOtherTitle').value = '';
+          }
+        }
+      };
+
+      // 開啟新增 / 編輯
+      window.openEditModal = function (id, presetDate) {
+        document.getElementById('editForm').reset();
+        document.getElementById('editId').value = id || '';
+        var delBtn = document.getElementById('btnDeleteEvent');
+
+        var raw = (id && events[id] && !events[id].deleted) ? events[id] : null;
+        if (!raw && id && id.indexOf('auto_early_') === 0) {
+          raw = {
+            id: id, entryType: 'early', person: '川', title: '早到',
+            subLabel: '回收作業', date: id.replace('auto_early_', ''),
+            startTime: '08:00', endTime: '08:30', note: ''
+          };
+        }
+
+        if (raw) {
+          var it = normalizeItem(raw);
+          document.getElementById('editModalTitle').textContent = '編輯行程';
+          document.getElementById('editDate').value = it.date || getTodayStr();
+          window.setTimeRange(it.startTime || '08:00', it.endTime || '');
+          document.getElementById('editNote').value = it.note || '';
+
+          if (it.entryType === 'early') {
+            window.selectEarlyPerson(it.person || '川');
+            document.getElementById('editEarlyTitle').value = it.subLabel || '';
+          } else if (it.entryType === 'duty') {
+            window.selectDutyPerson(it.person || '婷');
+            if (it.person === '川') document.getElementById('editDutyChuanTitle').value = it.title || '值班';
+            else window.selectDutyType(it.title || '外勤一');
+          } else if (it.entryType === 'clinic') {
+            document.getElementById('editClinicTitle').value = it.title || '';
+            document.getElementById('editClinicHospital').value = it.subLabel || '';
+            window.syncClinicTitleHighlight();
+            window.syncClinicHospitalHighlight();
+          } else if (it.entryType === 'school') {
+            window.selectSchoolPerson(it.person || '全家');
+            document.getElementById('editSchoolTitle').value = it.title || '';
+            window.syncSchoolActivityHighlight();
+          } else if (it.entryType === 'leave') {
+            window.selectLeavePerson(it.person || '川');
+            document.getElementById('editLeaveTitle').value = it.title || '全天休假';
+          } else {
+            window.selectOtherPerson(it.person || '全家');
+            window.selectOtherCategory(it.subType || 'misc');
+            document.getElementById('editOtherTitle').value = it.title || '';
+          }
+          window.switchEntryType(it.entryType || 'other');
+          delBtn.classList.remove('hidden');
+        } else {
+          document.getElementById('editModalTitle').textContent = '新增行程';
+          document.getElementById('editDate').value = presetDate || getTodayStr();
+          document.getElementById('editEndDate').value = '';
+          window.setTimeRange('08:00', '08:30');
+          window.selectEarlyPerson('川');
+          document.getElementById('editEarlyTitle').value = '回收作業';
+          window.selectDutyPerson('婷');
+          window.selectDutyType('外勤一');
+          document.getElementById('editClinicTitle').value = '氣喘門診';
+          document.getElementById('editClinicHospital').value = '';
+          window.syncClinicTitleHighlight();
+          window.syncClinicHospitalHighlight();
+          window.selectSchoolPerson('全家');
+          document.getElementById('editSchoolTitle').value = '';
+          window.syncSchoolActivityHighlight();
+          window.selectLeavePerson('川');
+          document.getElementById('editLeaveTitle').value = '全天休假';
+          window.selectOtherPerson('全家');
+          window.selectOtherCategory('misc');
+          document.getElementById('editOtherTitle').value = '';
+          window.switchEntryType('early');
+          delBtn.classList.add('hidden');
+        }
+        window.openModal('editModal');
+      };
+
+      // 儲存
+      window.saveEvent = function (e) {
+        e.preventDefault();
+        var existingId = document.getElementById('editId').value;
+        var type = document.getElementById('editEntryType').value;
+        var dateStr = document.getElementById('editDate').value;
+        var startTime = document.getElementById('editStartTime').value;
+        var endTime = document.getElementById('editEndTime').value;
+        var note = (document.getElementById('editNote').value || '').trim();
+        var updates = {};
+        var id = existingId || ('e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+
+        if (type === 'early') {
+          var ep = document.getElementById('editEarlyPerson').value || '川';
+          var ec = (document.getElementById('editEarlyTitle').value || '').trim();
+          updates['family_schedules/' + roomKey + '/' + id] = {
+            id: id, entryType: 'early', person: ep, title: '早到', subLabel: ec,
+            date: dateStr, startTime: startTime, endTime: endTime, note: note
+          };
+          persistUpdates(updates);
+          showToast('已儲存 ' + ep + '・早到');
+        } else if (type === 'duty') {
+          var dp = document.getElementById('editDutyPerson').value || '婷';
+          if (dp === '川') {
+            var dct = (document.getElementById('editDutyChuanTitle').value || '').trim() || '值班';
+            updates['family_schedules/' + roomKey + '/' + id] = {
+              id: id, entryType: 'duty', person: '川', title: dct,
+              dutySubLabel: '', date: dateStr, startTime: startTime || '16:30', endTime: endTime || '18:00', note: note
+            };
+          } else {
+            var dt = document.getElementById('editDutyType').value || '外勤一';
+            updates['family_schedules/' + roomKey + '/' + id] = {
+              id: id, entryType: 'duty', person: '婷', title: dt,
+              dutySubLabel: '當值 (至 17:30)', date: dateStr, startTime: startTime || '00:00', endTime: endTime || '17:30', note: note
+            };
+          }
+          persistUpdates(updates);
+          showToast('已儲存 ' + dp + '・值班');
+        } else if (type === 'clinic') {
+          var ct = (document.getElementById('editClinicTitle').value || '').trim() || '小孩就診';
+          var ch = document.getElementById('editClinicHospital').value || '';
+          updates['family_schedules/' + roomKey + '/' + id] = {
+            id: id, entryType: 'clinic', person: '', title: ct, subLabel: ch,
+            date: dateStr, startTime: startTime, endTime: endTime, note: note
+          };
+          persistUpdates(updates);
+          showToast('已儲存小孩就診');
+        } else if (type === 'school') {
+          var sp = document.getElementById('editSchoolPerson').value || '全家';
+          var st = (document.getElementById('editSchoolTitle').value || '').trim() || '小孩學校活動';
+          updates['family_schedules/' + roomKey + '/' + id] = {
+            id: id, entryType: 'school', person: sp, title: st,
+            date: dateStr, startTime: startTime, endTime: endTime, note: note
+          };
+          persistUpdates(updates);
+          showToast('已儲存小孩學校活動');
+        } else if (type === 'leave') {
+          var lp = document.getElementById('editLeavePerson').value || '川';
+          var lt = (document.getElementById('editLeaveTitle').value || '').trim() || '休假';
+          if (existingId) {
+            updates['family_schedules/' + roomKey + '/' + existingId] = {
+              id: existingId, entryType: 'leave', person: lp, title: lt,
+              date: dateStr, startTime: startTime, endTime: endTime, note: note
+            };
+            persistUpdates(updates);
+            showToast('已更新休假');
+          } else {
+            var dates = getLeaveTargetDates();
+            dates.forEach(function (dStr, idx) {
+              var newId = 'e_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6);
+              updates['family_schedules/' + roomKey + '/' + newId] = {
+                id: newId, entryType: 'leave', person: lp, title: lt,
+                date: dStr, startTime: startTime, endTime: endTime, note: note
+              };
+            });
+            persistUpdates(updates);
+            showToast('已新增 ' + dates.length + ' 天休假');
+          }
+        } else {
+          var op = document.getElementById('editOtherPerson').value || '全家';
+          var oc = document.getElementById('editOtherCategory').value || 'misc';
+          var defMap = { meeting: '開會', family: '家庭聚會', misc: '其他事件' };
+          var ot = (document.getElementById('editOtherTitle').value || '').trim() || defMap[oc] || '其他事件';
+          updates['family_schedules/' + roomKey + '/' + id] = {
+            id: id, entryType: 'other', subType: oc, person: op, title: ot,
+            date: dateStr, startTime: startTime, endTime: endTime, note: note
+          };
+          persistUpdates(updates);
+          showToast('已儲存其他事件');
+        }
+        window.closeModal('editModal');
+      };
+
+      // ---------- 自訂確認視窗 ----------
+      function showConfirm(title, msg, onConfirm, confirmText) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = msg;
+        var wrap = document.getElementById('confirmButtons');
+        wrap.innerHTML = '';
+
+        var cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.textContent = '取消';
+        cancelBtn.className = 'px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-200 rounded-xl transition';
+        cancelBtn.onclick = function () { window.closeModal('confirmModal'); };
+
+        var okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.textContent = confirmText || '確定';
+        okBtn.className = 'px-4 py-2 text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl transition';
+        okBtn.onclick = function () { window.closeModal('confirmModal'); onConfirm(); };
+
+        wrap.appendChild(cancelBtn);
+        wrap.appendChild(okBtn);
+        window.openModal('confirmModal');
+      }
+
+      window.requestDeleteCurrent = function () {
+        var id = document.getElementById('editId').value;
+        if (!id) return;
+        if (id.indexOf('auto_early_') === 0) {
+          showConfirm('移除此週四早到', '確定要移除這一天自動產生的「川・早到（回收作業）」嗎？', function () {
+            var u = {};
+            u['family_schedules/' + roomKey + '/' + id] = { id: id, deleted: true, date: id.replace('auto_early_', '') };
+            persistUpdates(u);
+            window.closeModal('editModal');
+            showToast('已移除該週四早到');
+          }, '確定移除');
+          return;
+        }
+        showConfirm('刪除紀錄', '確定要刪除這筆行程嗎？', function () {
+          var u = {};
+          u['family_schedules/' + roomKey + '/' + id] = null;
+          persistUpdates(u);
+          window.closeModal('editModal');
+          showToast('已刪除行程');
+        }, '確定刪除');
+      };
+
+      window.openConfirmClearModal = function () {
+        if (!events || Object.keys(events).length === 0) {
+          showToast('目前沒有可清空的資料');
+          return;
+        }
+        showConfirm('清空所有行程', '確定要清空所有已儲存的行程紀錄嗎？此操作無法復原。', function () {
+          var u = {};
+          Object.keys(events).forEach(function (k) {
+            u['family_schedules/' + roomKey + '/' + k] = null;
+          });
+          persistUpdates(u);
+          showToast('已清空所有行程');
+        }, '確定清空');
+      };
+
+      // ---------- 啟動 ----------
+      function boot() {
+        initFirebaseSafe();
+        var remembered = false;
+        try { remembered = localStorage.getItem(UNLOCK_STORAGE_KEY) === '1'; } catch (e) {}
+        if (remembered) {
+          showMainApp();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
