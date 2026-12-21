@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <!-- Firebase Compat SDK (離線或失敗時自動退回 localStorage) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <style>
@@ -80,7 +81,7 @@
         margin: 5mm;
       }
       .no-print { display: none !important; }
-      #pinLockScreen { display: none !important; }
+      #authScreen { display: none !important; }
       #mainApp { display: flex !important; }
       body {
         background: #ffffff !important;
@@ -137,48 +138,33 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- ==================== 1. 4位數密碼鎖屏（無提示文字） ==================== -->
-  <div id="pinLockScreen" class="fixed inset-0 z-[100] bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 flex items-center justify-center p-4 no-print">
-    <div id="pinCard" class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 w-full max-w-sm p-6 sm:p-8 text-center">
+  <!-- ==================== 1. Google 帳號登入畫面 ==================== -->
+  <div id="authScreen" class="fixed inset-0 z-[100] bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 flex items-center justify-center p-4 no-print">
+    <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 w-full max-w-sm p-7 sm:p-8 text-center">
       <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg">
         <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
         </svg>
       </div>
       <h1 class="text-xl font-black text-slate-900 tracking-wide">川與婷．日常共享行事曆</h1>
-      <p class="text-sm text-slate-500 mt-1 mb-5">請輸入 4 位數密碼解鎖</p>
+      <p id="authSubtitle" class="text-sm text-slate-500 mt-1.5 mb-6">僅限授權的家庭 Google 帳號存取</p>
 
-      <!-- 4 格密碼圓點顯示 -->
-      <div class="flex items-center justify-center gap-4 mb-3">
-        <span id="pinDot0" class="w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
-        <span id="pinDot1" class="w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
-        <span id="pinDot2" class="w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
-        <span id="pinDot3" class="w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
+      <div id="authLoading" class="hidden py-3 text-sm font-bold text-slate-500">
+        驗證登入狀態中...
       </div>
 
-      <p id="pinErrorMsg" class="text-xs font-bold text-rose-600 h-5 mb-3"></p>
+      <button type="button" id="btnGoogleSignIn" onclick="window.signInWithGoogle()" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-800 font-bold text-base py-3 px-4 rounded-2xl border-2 border-slate-200 shadow-sm transition">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+          <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+          <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+          <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+        </svg>
+        <span>使用 Google 帳號登入</span>
+      </button>
 
-      <!-- 螢幕數字鍵盤 -->
-      <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto mb-5">
-        <button type="button" onclick="window.pressPinDigit('1')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">1</button>
-        <button type="button" onclick="window.pressPinDigit('2')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">2</button>
-        <button type="button" onclick="window.pressPinDigit('3')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">3</button>
-        <button type="button" onclick="window.pressPinDigit('4')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">4</button>
-        <button type="button" onclick="window.pressPinDigit('5')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">5</button>
-        <button type="button" onclick="window.pressPinDigit('6')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">6</button>
-        <button type="button" onclick="window.pressPinDigit('7')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">7</button>
-        <button type="button" onclick="window.pressPinDigit('8')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">8</button>
-        <button type="button" onclick="window.pressPinDigit('9')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">9</button>
-        <button type="button" onclick="window.clearPinInput()" class="h-14 rounded-2xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-sm font-black text-rose-700 border border-rose-200 transition">清除</button>
-        <button type="button" onclick="window.pressPinDigit('0')" class="h-14 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:scale-95 text-2xl font-black text-slate-800 border border-slate-200 transition shadow-2xs">0</button>
-        <button type="button" onclick="window.backspacePin()" class="h-14 rounded-2xl bg-slate-200 hover:bg-slate-300 active:scale-95 text-lg font-black text-slate-700 border border-slate-300 transition">⌫</button>
-      </div>
-
-      <!-- 記住此裝置 -->
-      <label class="inline-flex items-center gap-2 text-sm font-bold text-slate-600 cursor-pointer select-none">
-        <input type="checkbox" id="rememberDeviceCheck" checked class="w-4 h-4 accent-indigo-600 rounded" />
-        <span>記住此裝置（下次免輸入）</span>
-      </label>
+      <p id="authErrorMsg" class="text-xs font-bold text-rose-600 mt-4 min-h-[1.25rem] leading-relaxed"></p>
+      <p class="text-[11px] text-slate-400 mt-3">受 Firebase Authentication 保護</p>
     </div>
   </div>
 
@@ -213,8 +199,8 @@
           <button type="button" onclick="window.openConfirmClearModal()" class="bg-slate-800 hover:bg-rose-900/80 text-slate-300 hover:text-rose-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-700 transition">
             🗑 清空
           </button>
-          <button type="button" onclick="window.lockApp()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow transition">
-            🔒 鎖定
+          <button type="button" onclick="window.signOutGoogle()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow transition">
+            登出
           </button>
         </div>
       </div>
@@ -557,8 +543,10 @@
       'use strict';
 
       // ---------- 常數與設定 ----------
-      var ACCESS_PIN = '0303';
-      var UNLOCK_STORAGE_KEY = 'family_calendar_unlocked_v1';
+      var ALLOWED_EMAILS = [
+        'yuning0929@gmail.com',
+        'wiseman0827@gmail.com'
+      ];
 
       var urlParams = new URLSearchParams(window.location.search);
       var roomKey = urlParams.get('key') || localStorage.getItem('family_room_key') || 'chuan_ting_home';
@@ -599,8 +587,10 @@
       // ---------- 狀態 ----------
       var events = {};
       var db = null;
+      var dbRef = null;
+      var auth = null;
+      var currentUser = null;
       var isOfflineMode = true;
-      var pinBuffer = '';
       var nowDate = new Date();
       var currentYear = nowDate.getFullYear();
       var currentMonth = nowDate.getMonth();
@@ -653,40 +643,155 @@
         }
       }
 
-      // ---------- Firebase 安全初始化 ----------
-      function initFirebaseSafe() {
-        loadLocalCache();
+      // ---------- Firebase 與 Google 登入初始化 ----------
+      function showAuthScreen(errorText) {
+        var authScreen = document.getElementById('authScreen');
+        var app = document.getElementById('mainApp');
+        var loading = document.getElementById('authLoading');
+        var btn = document.getElementById('btnGoogleSignIn');
+        var errEl = document.getElementById('authErrorMsg');
+        if (loading) loading.classList.add('hidden');
+        if (btn) btn.classList.remove('hidden');
+        if (errEl) errEl.textContent = errorText || '';
+        if (app) {
+          app.classList.add('hidden');
+          app.classList.remove('flex');
+        }
+        if (authScreen) authScreen.classList.remove('hidden');
+      }
+
+      function showMainApp(user) {
+        var authScreen = document.getElementById('authScreen');
+        var app = document.getElementById('mainApp');
+        if (authScreen) authScreen.classList.add('hidden');
+        if (app) {
+          app.classList.remove('hidden');
+          app.classList.add('flex');
+        }
+        if (user && user.email) {
+          setSyncStatus(true, '雲端已同步（' + user.email + '）');
+        }
+        window.renderAll();
+      }
+
+      function detachDatabaseListener() {
+        if (dbRef) {
+          try { dbRef.off(); } catch (e) {}
+          dbRef = null;
+        }
+      }
+
+      function attachDatabaseListener(user) {
+        detachDatabaseListener();
+        if (!db) return;
+        dbRef = db.ref('family_schedules/' + roomKey);
+        dbRef.on('value', function (snap) {
+          isOfflineMode = false;
+          events = snap.val() || {};
+          saveLocalCache();
+          setSyncStatus(true, '雲端已同步（' + (user && user.email ? user.email : '') + '）');
+          window.renderAll();
+        }, function (err) {
+          isOfflineMode = true;
+          var code = err && err.code ? err.code : '';
+          if (code === 'PERMISSION_DENIED') {
+            setSyncStatus(false, '無權限讀取資料庫，請檢查 Firebase 規則');
+            showToast('讀取被拒：請確認 Firebase 規則已允許此信箱');
+          } else {
+            setSyncStatus(false, '雲端連線失敗（本機模式）');
+          }
+          loadLocalCache();
+          window.renderAll();
+        });
+      }
+
+      function initFirebaseAuth() {
+        var loading = document.getElementById('authLoading');
+        var btn = document.getElementById('btnGoogleSignIn');
+        if (loading) loading.classList.remove('hidden');
+        if (btn) btn.classList.add('hidden');
+
         try {
-          var hasPlaceholder = !firebaseConfig.apiKey || firebaseConfig.apiKey.indexOf('請貼上') !== -1;
-          if (hasPlaceholder || typeof window.firebase === 'undefined' || !window.firebase.initializeApp) {
-            isOfflineMode = true;
-            setSyncStatus(false, '本機模式（請填入完整 Firebase 金鑰）');
+          if (typeof window.firebase === 'undefined' || !window.firebase.initializeApp || !window.firebase.auth) {
+            showAuthScreen('Firebase SDK 載入失敗，請檢查網路連線後重新整理頁面。');
             return;
           }
           if (!window.firebase.apps.length) {
             window.firebase.initializeApp(firebaseConfig);
           }
+          auth = window.firebase.auth();
           db = window.firebase.database();
-          var dbRef = db.ref('family_schedules/' + roomKey);
-          dbRef.on('value', function (snap) {
-            isOfflineMode = false;
-            events = snap.val() || {};
-            saveLocalCache();
-            setSyncStatus(true, '雲端已同步');
-            window.renderAll();
-          }, function () {
-            isOfflineMode = true;
-            setSyncStatus(false, '本機模式');
+
+          auth.onAuthStateChanged(function (user) {
+            if (!user) {
+              currentUser = null;
+              detachDatabaseListener();
+              events = {};
+              showAuthScreen('');
+              return;
+            }
+            var email = String(user.email || '').toLowerCase();
+            if (ALLOWED_EMAILS.indexOf(email) === -1) {
+              currentUser = null;
+              detachDatabaseListener();
+              events = {};
+              auth.signOut().catch(function () {});
+              showAuthScreen('此 Google 帳號（' + (user.email || '未知') + '）未獲授權存取此行事曆。');
+              return;
+            }
+            currentUser = user;
             loadLocalCache();
-            window.renderAll();
+            showMainApp(user);
+            attachDatabaseListener(user);
           });
         } catch (err) {
-          isOfflineMode = true;
-          setSyncStatus(false, '本機模式');
+          showAuthScreen('初始化失敗，請稍後再試。');
         }
       }
 
+      window.signInWithGoogle = function () {
+        if (!auth) {
+          showAuthScreen('尚未連線至 Firebase，請重新整理頁面。');
+          return;
+        }
+        var errEl = document.getElementById('authErrorMsg');
+        if (errEl) errEl.textContent = '';
+        var provider = new window.firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        auth.signInWithPopup(provider).catch(function (err) {
+          var code = err && err.code ? err.code : '';
+          if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+            return;
+          }
+          if (code === 'auth/unauthorized-domain') {
+            showAuthScreen('此網址尚未加入 Firebase 已授權的網域，請至 Authentication → Settings → 已授權的網域新增 yuning09297.github.io。');
+            return;
+          }
+          showAuthScreen('登入失敗：' + (err && err.message ? err.message : code));
+        });
+      };
+
+      window.signOutGoogle = function () {
+        showConfirm('登出帳號', '確定要登出目前 Google 帳號嗎？', function () {
+          detachDatabaseListener();
+          events = {};
+          if (auth) {
+            auth.signOut().then(function () {
+              showToast('已登出');
+            }).catch(function () {
+              showAuthScreen('');
+            });
+          } else {
+            showAuthScreen('');
+          }
+        }, '確定登出');
+      };
+
       function persistUpdates(updatesMap) {
+        if (!currentUser) {
+          showToast('請先登入 Google 帳號');
+          return;
+        }
         // 先立即更新本地狀態與畫面，確保離線也即時生效
         var prefix = 'family_schedules/' + roomKey + '/';
         Object.keys(updatesMap).forEach(function (path) {
@@ -706,7 +811,8 @@
           try {
             db.ref().update(updatesMap).catch(function () {
               isOfflineMode = true;
-              setSyncStatus(false, '本機模式');
+              setSyncStatus(false, '寫入失敗（請檢查網路或權限）');
+              showToast('雲端同步失敗，已暫存於本機');
             });
           } catch (e) {
             isOfflineMode = true;
@@ -714,104 +820,6 @@
           }
         }
       }
-
-      // ---------- 密碼鎖屏 ----------
-      function renderPinDots() {
-        for (var i = 0; i < 4; i++) {
-          var dot = document.getElementById('pinDot' + i);
-          if (!dot) continue;
-          if (i < pinBuffer.length) {
-            dot.className = 'w-4 h-4 rounded-full border-2 border-indigo-600 bg-indigo-600 scale-110 transition-all duration-150';
-          } else {
-            dot.className = 'w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150';
-          }
-        }
-      }
-
-      function showMainApp() {
-        var lock = document.getElementById('pinLockScreen');
-        var app = document.getElementById('mainApp');
-        if (lock) lock.classList.add('hidden');
-        if (app) {
-          app.classList.remove('hidden');
-          app.classList.add('flex');
-        }
-        window.renderAll();
-      }
-
-      function verifyPin() {
-        if (pinBuffer === ACCESS_PIN) {
-          var rem = document.getElementById('rememberDeviceCheck');
-          try {
-            if (rem && rem.checked) localStorage.setItem(UNLOCK_STORAGE_KEY, '1');
-            else localStorage.removeItem(UNLOCK_STORAGE_KEY);
-          } catch (e) {}
-          document.getElementById('pinErrorMsg').textContent = '';
-          showMainApp();
-        } else {
-          document.getElementById('pinErrorMsg').textContent = '密碼錯誤，請重新輸入';
-          var card = document.getElementById('pinCard');
-          if (card) {
-            card.classList.remove('pin-shake');
-            void card.offsetWidth;
-            card.classList.add('pin-shake');
-          }
-          pinBuffer = '';
-          renderPinDots();
-        }
-      }
-
-      window.pressPinDigit = function (d) {
-        if (pinBuffer.length >= 4) return;
-        document.getElementById('pinErrorMsg').textContent = '';
-        pinBuffer += String(d);
-        renderPinDots();
-        if (pinBuffer.length === 4) {
-          setTimeout(verifyPin, 120);
-        }
-      };
-
-      window.backspacePin = function () {
-        if (pinBuffer.length > 0) {
-          pinBuffer = pinBuffer.slice(0, -1);
-          renderPinDots();
-        }
-      };
-
-      window.clearPinInput = function () {
-        pinBuffer = '';
-        document.getElementById('pinErrorMsg').textContent = '';
-        renderPinDots();
-      };
-
-      window.lockApp = function () {
-        try { localStorage.removeItem(UNLOCK_STORAGE_KEY); } catch (e) {}
-        pinBuffer = '';
-        renderPinDots();
-        document.getElementById('pinErrorMsg').textContent = '';
-        var lock = document.getElementById('pinLockScreen');
-        var app = document.getElementById('mainApp');
-        if (app) {
-          app.classList.add('hidden');
-          app.classList.remove('flex');
-        }
-        if (lock) lock.classList.remove('hidden');
-      };
-
-      // 實體鍵盤支援（鎖屏顯示時）
-      document.addEventListener('keydown', function (e) {
-        var lock = document.getElementById('pinLockScreen');
-        if (!lock || lock.classList.contains('hidden')) return;
-        if (e.key >= '0' && e.key <= '9') {
-          window.pressPinDigit(e.key);
-        } else if (e.key === 'Backspace') {
-          window.backspacePin();
-        } else if (e.key === 'Enter' && pinBuffer.length === 4) {
-          verifyPin();
-        } else if (e.key === 'Escape') {
-          window.clearPinInput();
-        }
-      });
 
       // ---------- 舊資料格式相容正規化 ----------
       function normalizeItem(raw) {
@@ -1735,12 +1743,7 @@
 
       // ---------- 啟動 ----------
       function boot() {
-        initFirebaseSafe();
-        var remembered = false;
-        try { remembered = localStorage.getItem(UNLOCK_STORAGE_KEY) === '1'; } catch (e) {}
-        if (remembered) {
-          showMainApp();
-        }
+        initFirebaseAuth();
       }
 
       if (document.readyState === 'loading') {
