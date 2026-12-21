@@ -493,15 +493,56 @@
           <button type="button" onclick="window.setTimeRange('13:00', '17:00')" class="text-sm font-bold px-3.5 py-1.5 bg-white hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl transition">下午 (13:00-17:00)</button>
         </div>
 
-        <!-- 時間起訖 -->
-        <div class="grid grid-cols-2 gap-4">
-          <div>
+        <!-- 時間起訖（自訂小框框 + ▲▼ 上下鍵） -->
+        <div class="grid grid-cols-2 gap-4 relative" id="timePickerContainer">
+          <div class="relative">
             <label class="block text-sm font-bold text-slate-700 mb-1.5">開始時間</label>
-            <input type="time" id="editStartTime" value="08:00" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-lg font-mono font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input type="hidden" id="editStartTime" value="08:00" />
+            <button type="button" id="btnStartTime" onclick="window.toggleTimePopover('start', event)" class="w-full border border-slate-300 hover:border-indigo-400 bg-white rounded-xl px-4 py-2.5 text-lg font-mono font-bold text-slate-900 flex items-center justify-between focus:ring-2 focus:ring-indigo-500 outline-none transition">
+              <span id="displayStartTime">08:00</span>
+              <span class="text-slate-400 text-sm">🕒</span>
+            </button>
           </div>
-          <div>
+          <div class="relative">
             <label class="block text-sm font-bold text-slate-700 mb-1.5">結束時間</label>
-            <input type="time" id="editEndTime" value="08:30" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-lg font-mono font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input type="hidden" id="editEndTime" value="08:30" />
+            <button type="button" id="btnEndTime" onclick="window.toggleTimePopover('end', event)" class="w-full border border-slate-300 hover:border-indigo-400 bg-white rounded-xl px-4 py-2.5 text-lg font-mono font-bold text-slate-900 flex items-center justify-between focus:ring-2 focus:ring-indigo-500 outline-none transition">
+              <span id="displayEndTime">08:30</span>
+              <span class="text-slate-400 text-sm">🕒</span>
+            </button>
+          </div>
+
+          <!-- 彈出式小框框時間選擇器 -->
+          <div id="timePopover" onclick="event.stopPropagation()" class="hidden absolute z-[70] top-full mt-2 bg-white border-2 border-indigo-200 rounded-2xl shadow-2xl p-4 w-[240px]">
+            <div class="flex items-center justify-between mb-2">
+              <span id="timePopoverTitle" class="text-xs font-black text-indigo-700">調整開始時間</span>
+              <button type="button" onclick="window.closeTimePopover()" class="text-slate-400 hover:text-slate-700 text-lg leading-none px-1">&times;</button>
+            </div>
+            <div class="flex items-center justify-center gap-3 py-1">
+              <!-- 小時 -->
+              <div class="flex flex-col items-center gap-1.5">
+                <button type="button" onclick="window.stepTime('hour', 1)" class="w-12 h-8 rounded-lg bg-slate-100 hover:bg-indigo-100 active:scale-95 text-slate-700 hover:text-indigo-700 font-black text-sm transition">▲</button>
+                <div id="tpHourDisplay" class="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-2xl font-mono font-black text-indigo-950">08</div>
+                <button type="button" onclick="window.stepTime('hour', -1)" class="w-12 h-8 rounded-lg bg-slate-100 hover:bg-indigo-100 active:scale-95 text-slate-700 hover:text-indigo-700 font-black text-sm transition">▼</button>
+                <span class="text-[11px] font-bold text-slate-500">時</span>
+              </div>
+              <div class="text-2xl font-black text-slate-400 pb-5">:</div>
+              <!-- 分鐘 -->
+              <div class="flex flex-col items-center gap-1.5">
+                <button type="button" onclick="window.stepTime('min', 5)" class="w-12 h-8 rounded-lg bg-slate-100 hover:bg-indigo-100 active:scale-95 text-slate-700 hover:text-indigo-700 font-black text-sm transition">▲</button>
+                <div id="tpMinDisplay" class="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-2xl font-mono font-black text-indigo-950">00</div>
+                <button type="button" onclick="window.stepTime('min', -5)" class="w-12 h-8 rounded-lg bg-slate-100 hover:bg-indigo-100 active:scale-95 text-slate-700 hover:text-indigo-700 font-black text-sm transition">▼</button>
+                <span class="text-[11px] font-bold text-slate-500">分</span>
+              </div>
+            </div>
+            <!-- 分鐘快選 -->
+            <div class="grid grid-cols-4 gap-1.5 mt-2">
+              <button type="button" onclick="window.setPickerMin(0)" class="py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-700 transition">00</button>
+              <button type="button" onclick="window.setPickerMin(15)" class="py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-700 transition">15</button>
+              <button type="button" onclick="window.setPickerMin(30)" class="py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-700 transition">30</button>
+              <button type="button" onclick="window.setPickerMin(45)" class="py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-700 transition">45</button>
+            </div>
+            <button type="button" onclick="window.closeTimePopover()" class="w-full mt-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-black transition">確定</button>
           </div>
         </div>
 
@@ -1251,13 +1292,92 @@
       };
 
       window.closeModal = function (id) {
+        if (id === 'editModal' && window.closeTimePopover) window.closeTimePopover();
         var el = document.getElementById(id);
         if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
       };
 
+      // ---------- 自訂小框框時間選擇器（▲▼ 上下鍵） ----------
+      var activeTimeTarget = null;
+      var tpHour = 8;
+      var tpMin = 0;
+
+      function syncTimeDisplays() {
+        var s = document.getElementById('editStartTime').value || '08:00';
+        var e = document.getElementById('editEndTime').value || '08:30';
+        var ds = document.getElementById('displayStartTime');
+        var de = document.getElementById('displayEndTime');
+        if (ds) ds.textContent = s;
+        if (de) de.textContent = e;
+      }
+
+      function applyPickerToField() {
+        if (!activeTimeTarget) return;
+        var val = String(tpHour).padStart(2, '0') + ':' + String(tpMin).padStart(2, '0');
+        document.getElementById('tpHourDisplay').textContent = String(tpHour).padStart(2, '0');
+        document.getElementById('tpMinDisplay').textContent = String(tpMin).padStart(2, '0');
+        if (activeTimeTarget === 'start') {
+          document.getElementById('editStartTime').value = val;
+        } else {
+          document.getElementById('editEndTime').value = val;
+        }
+        syncTimeDisplays();
+      }
+
+      window.closeTimePopover = function () {
+        var pop = document.getElementById('timePopover');
+        if (pop) pop.classList.add('hidden');
+        activeTimeTarget = null;
+      };
+
+      window.toggleTimePopover = function (target, ev) {
+        if (ev) ev.stopPropagation();
+        var pop = document.getElementById('timePopover');
+        if (!pop) return;
+        if (activeTimeTarget === target && !pop.classList.contains('hidden')) {
+          window.closeTimePopover();
+          return;
+        }
+        activeTimeTarget = target;
+        var curVal = document.getElementById(target === 'start' ? 'editStartTime' : 'editEndTime').value || (target === 'start' ? '08:00' : '08:30');
+        var parts = curVal.split(':');
+        tpHour = parseInt(parts[0], 10);
+        tpMin = parseInt(parts[1], 10);
+        if (isNaN(tpHour) || tpHour < 0 || tpHour > 23) tpHour = 8;
+        if (isNaN(tpMin) || tpMin < 0 || tpMin > 59) tpMin = 0;
+
+        document.getElementById('timePopoverTitle').textContent = target === 'start' ? '調整開始時間' : '調整結束時間';
+        document.getElementById('tpHourDisplay').textContent = String(tpHour).padStart(2, '0');
+        document.getElementById('tpMinDisplay').textContent = String(tpMin).padStart(2, '0');
+
+        pop.classList.remove('left-0', 'right-0');
+        if (target === 'start') pop.classList.add('left-0');
+        else pop.classList.add('right-0');
+        pop.classList.remove('hidden');
+      };
+
+      window.stepTime = function (unit, delta) {
+        if (unit === 'hour') {
+          tpHour = (tpHour + delta + 24) % 24;
+        } else {
+          tpMin = (tpMin + delta + 60) % 60;
+        }
+        applyPickerToField();
+      };
+
+      window.setPickerMin = function (m) {
+        tpMin = m;
+        applyPickerToField();
+      };
+
+      document.addEventListener('click', function () {
+        window.closeTimePopover();
+      });
+
       window.setTimeRange = function (s, e) {
         document.getElementById('editStartTime').value = s;
         document.getElementById('editEndTime').value = e;
+        syncTimeDisplays();
       };
 
       window.switchEntryType = function (type) {
