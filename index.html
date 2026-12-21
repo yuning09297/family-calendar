@@ -897,7 +897,7 @@
           app.classList.add('flex');
         }
         if (user && user.email) {
-          setSyncStatus(true, '雲端已同步（' + user.email + '）');
+          setSyncStatus(true, '雲端已同步');
         }
         window.renderAll();
       }
@@ -917,7 +917,7 @@
           isOfflineMode = false;
           events = snap.val() || {};
           saveLocalCache();
-          setSyncStatus(true, '雲端已同步（' + (user && user.email ? user.email : '') + '）');
+          setSyncStatus(true, '雲端已同步');
           window.renderAll();
         }, function (err) {
           isOfflineMode = true;
@@ -964,7 +964,7 @@
               currentUser = null;
               detachDatabaseListener();
               events = {};
-              lastAuthError = '此 Google 帳號（' + (user.email || '未知') + '）未獲授權存取此行事曆。';
+              lastAuthError = '帳戶未授權登入';
               auth.signOut().catch(function () {});
               showAuthScreen(lastAuthError);
               return;
