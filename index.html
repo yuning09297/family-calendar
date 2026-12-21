@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🌸OUR FAMILY CALENDER</title>
+  <title>🏡 OUR FAMILY SCHEDULE ✨</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Noto Sans TC -->
@@ -18,9 +18,28 @@
   <style>
     body {
       font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #e2e8f0;
-      color: #1e293b;
+      background-color: #fff8f3;
+      background-image:
+        radial-gradient(#f5d5dc 1.2px, transparent 1.2px),
+        radial-gradient(circle at 12% 18%, rgba(255, 222, 230, 0.55) 0, transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(255, 240, 204, 0.55) 0, transparent 35%),
+        radial-gradient(circle at 82% 85%, rgba(219, 242, 255, 0.45) 0, transparent 40%),
+        radial-gradient(circle at 15% 80%, rgba(255, 233, 214, 0.5) 0, transparent 38%);
+      background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+      color: #524349;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 手繪浮動微動畫 */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(1.5deg); }
+    }
+    .cute-float {
+      animation: gentleFloat 4.5s ease-in-out infinite;
+    }
+    .cute-float-slow {
+      animation: gentleFloat 6s ease-in-out infinite;
     }
 
     /* 密碼錯誤抖動動畫 */
@@ -38,16 +57,16 @@
       width: 100%;
       table-layout: fixed;
       border-collapse: collapse;
-      border-top: 1.5px solid #64748b;
-      border-left: 1.5px solid #64748b;
+      border-top: 1.5px solid #f0cfd6;
+      border-left: 1.5px solid #f0cfd6;
     }
     .cal-header-cell {
-      border-right: 1px solid #64748b;
-      border-bottom: 1.5px solid #64748b;
+      border-right: 1px solid #f7d9df;
+      border-bottom: 1.5px solid #f0cfd6;
     }
     .cal-cell {
-      border-right: 1px solid #94a3b8;
-      border-bottom: 1px solid #94a3b8;
+      border-right: 1px solid #f0dde1;
+      border-bottom: 1px solid #f0dde1;
       vertical-align: top;
     }
 
@@ -138,16 +157,110 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- ==================== 溫馨手繪背景裝飾（列印時自動隱藏） ==================== -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0 no-print" aria-hidden="true">
+    <!-- 左上小雲朵與愛心 -->
+    <svg class="hidden lg:block absolute top-24 left-3 w-20 h-16 opacity-80 cute-float-slow" viewBox="0 0 100 80" fill="none">
+      <path d="M22 54 C12 54 8 44 16 38 C16 26 28 20 38 26 C46 16 66 18 70 30 C82 30 88 42 80 52 C76 56 26 56 22 54 Z" fill="#fffdf9" stroke="#e8b8c0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="38" cy="40" r="2.2" fill="#8b6b73"/>
+      <circle cx="56" cy="40" r="2.2" fill="#8b6b73"/>
+      <path d="M43 45 Q47 49 51 45" stroke="#8b6b73" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="32" cy="44" rx="3.5" ry="2" fill="#fbcfe8" opacity="0.8"/>
+      <ellipse cx="62" cy="44" rx="3.5" ry="2" fill="#fbcfe8" opacity="0.8"/>
+    </svg>
+
+    <!-- 右上暖陽與小花 -->
+    <svg class="hidden lg:block absolute top-28 right-4 w-20 h-20 opacity-85 cute-float" viewBox="0 0 100 100" fill="none">
+      <circle cx="50" cy="50" r="18" fill="#fde68a" stroke="#e5b567" stroke-width="2.5"/>
+      <path d="M50 18 V24 M50 76 V82 M18 50 H24 M76 50 H82 M27 27 L32 32 M68 68 L73 73 M73 27 L68 32 M32 68 L27 73" stroke="#eab308" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="44" cy="48" r="2" fill="#7c5a3b"/>
+      <circle cx="56" cy="48" r="2" fill="#7c5a3b"/>
+      <path d="M46 55 Q50 59 54 55" stroke="#7c5a3b" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="39" cy="52" rx="3" ry="1.8" fill="#fca5a5" opacity="0.7"/>
+      <ellipse cx="61" cy="52" rx="3" ry="1.8" fill="#fca5a5" opacity="0.7"/>
+    </svg>
+
+    <!-- 左下溫馨小盆栽與小花 -->
+    <svg class="hidden xl:block absolute bottom-6 left-4 w-24 h-28 opacity-90 cute-float-slow" viewBox="0 0 100 120" fill="none">
+      <path d="M32 76 L38 106 H62 L68 76 Z" fill="#f3c6a5" stroke="#c8926e" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="28" y="68" width="44" height="10" rx="5" fill="#f7d6bc" stroke="#c8926e" stroke-width="2.5"/>
+      <path d="M50 68 V38" stroke="#7fb089" stroke-width="3" stroke-linecap="round"/>
+      <path d="M50 56 C36 56 30 46 34 38 C42 40 48 46 50 56 Z" fill="#b7e1bf" stroke="#6d9c77" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M50 52 C64 52 70 42 66 34 C58 36 52 42 50 52 Z" fill="#b7e1bf" stroke="#6d9c77" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="50" cy="28" r="7" fill="#fbcfe8" stroke="#d989aa" stroke-width="2"/>
+      <circle cx="40" cy="30" r="6" fill="#fbcfe8" stroke="#d989aa" stroke-width="2"/>
+      <circle cx="60" cy="30" r="6" fill="#fbcfe8" stroke="#d989aa" stroke-width="2"/>
+      <circle cx="44" cy="38" r="6" fill="#fbcfe8" stroke="#d989aa" stroke-width="2"/>
+      <circle cx="56" cy="38" r="6" fill="#fbcfe8" stroke="#d989aa" stroke-width="2"/>
+      <circle cx="50" cy="34" r="5" fill="#fde68a" stroke="#d9a64c" stroke-width="1.8"/>
+    </svg>
+
+    <!-- 右下手繪小房子與愛心 -->
+    <svg class="hidden xl:block absolute bottom-6 right-4 w-28 h-24 opacity-90 cute-float" viewBox="0 0 120 100" fill="none">
+      <path d="M60 12 C56 6 48 8 48 14 C48 20 60 27 60 27 C60 27 72 20 72 14 C72 8 64 6 60 12 Z" fill="#fda4af" stroke="#e17a88" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M22 52 L60 28 L98 52" stroke="#d98c72" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M30 50 V88 H90 V50 L60 32 Z" fill="#fff7ec" stroke="#c89b7b" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="50" y="64" width="20" height="24" rx="8" fill="#f7c8a0" stroke="#b88462" stroke-width="2"/>
+      <circle cx="65" cy="76" r="1.8" fill="#8c5f43"/>
+      <rect x="36" y="56" width="10" height="10" rx="3" fill="#bae6fd" stroke="#7fb3d5" stroke-width="2"/>
+      <rect x="74" y="56" width="10" height="10" rx="3" fill="#bae6fd" stroke="#7fb3d5" stroke-width="2"/>
+    </svg>
+  </div>
+
+
   <!-- ==================== 1. Google 帳號登入畫面 ==================== -->
-  <div id="authScreen" class="fixed inset-0 z-[100] bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 flex items-center justify-center p-4 no-print">
-    <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 w-full max-w-sm p-7 sm:p-8 text-center">
-      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg">
-        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+  <div id="authScreen" class="fixed inset-0 z-[100] bg-gradient-to-br from-rose-100 via-amber-50 to-sky-100 flex items-center justify-center p-4 no-print">
+    <div class="bg-white/95 backdrop-blur-md rounded-[2rem] shadow-xl border-2 border-rose-200 w-full max-w-sm p-7 sm:p-8 text-center">
+      <div class="w-full flex justify-center mb-3">
+        <svg class="w-44 h-28" viewBox="0 0 220 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="爸爸媽媽與女兒手繪插圖">
+          <!-- 背景暖粉圓形 -->
+          <ellipse cx="110" cy="104" rx="86" ry="11" fill="#fde2e4" opacity="0.8"/>
+          <!-- 小愛心 -->
+          <path d="M110 18 C107 13 101 15 101 20 C101 25 110 31 110 31 C110 31 119 25 119 20 C119 15 113 13 110 18 Z" fill="#fb7185" opacity="0.85"/>
+          <!-- 爸爸 (左) -->
+          <g transform="translate(36, 22)">
+            <rect x="14" y="46" width="32" height="36" rx="12" fill="#93c5fd" stroke="#5b8cc4" stroke-width="2.5"/>
+            <path d="M22 46 L30 56 L38 46" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="30" cy="28" r="18" fill="#ffe4d1" stroke="#b08968" stroke-width="2.5"/>
+            <path d="M13 24 C13 10 47 10 47 24 C42 18 20 18 13 24 Z" fill="#5c4033" stroke="#463026" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="24" cy="29" r="2.2" fill="#463026"/>
+            <circle cx="36" cy="29" r="2.2" fill="#463026"/>
+            <path d="M25 35 Q30 39 35 35" stroke="#8a5a44" stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="19" cy="33" rx="3" ry="1.8" fill="#fda4af" opacity="0.65"/>
+            <ellipse cx="41" cy="33" rx="3" ry="1.8" fill="#fda4af" opacity="0.65"/>
+          </g>
+          <!-- 媽媽 (右) -->
+          <g transform="translate(124, 24)">
+            <path d="M12 24 C10 44 10 56 14 58 H46 C50 56 50 44 48 24 Z" fill="#6b4238" stroke="#4a2e27" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="15" y="45" width="30" height="35" rx="12" fill="#f9a8d4" stroke="#c96e9e" stroke-width="2.5"/>
+            <circle cx="30" cy="27" r="17" fill="#ffe8d9" stroke="#b08968" stroke-width="2.5"/>
+            <path d="M13 23 C16 8 46 8 47 24 C39 17 22 18 13 23 Z" fill="#6b4238" stroke="#4a2e27" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="24" cy="28" r="2.1" fill="#4a2e27"/>
+            <circle cx="36" cy="28" r="2.1" fill="#4a2e27"/>
+            <path d="M25 34 Q30 38 35 34" stroke="#b56576" stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="19" cy="32" rx="3" ry="1.8" fill="#fda4af" opacity="0.75"/>
+            <ellipse cx="41" cy="32" rx="3" ry="1.8" fill="#fda4af" opacity="0.75"/>
+          </g>
+          <!-- 女兒 (中間) -->
+          <g transform="translate(80, 44)">
+            <!-- 兩側小髮圈啾啾 -->
+            <circle cx="11" cy="18" r="7" fill="#5c3b32" stroke="#422922" stroke-width="2"/>
+            <circle cx="49" cy="18" r="7" fill="#5c3b32" stroke="#422922" stroke-width="2"/>
+            <circle cx="14" cy="14" r="3" fill="#fde047" stroke="#d4a017" stroke-width="1.5"/>
+            <circle cx="46" cy="14" r="3" fill="#fde047" stroke="#d4a017" stroke-width="1.5"/>
+            <path d="M18 39 L42 39 L47 62 H13 Z" fill="#fde68a" stroke="#d4a04c" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="30" cy="25" r="15" fill="#ffece0" stroke="#b08968" stroke-width="2.5"/>
+            <path d="M15 22 C16 11 44 11 45 22 C37 16 23 16 15 22 Z" fill="#5c3b32" stroke="#422922" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="25" cy="26" r="2" fill="#422922"/>
+            <circle cx="35" cy="26" r="2" fill="#422922"/>
+            <path d="M26 31 Q30 35 34 31" stroke="#c96e7d" stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="20" cy="29" rx="2.8" ry="1.7" fill="#fda4af" opacity="0.8"/>
+            <ellipse cx="40" cy="29" rx="2.8" ry="1.7" fill="#fda4af" opacity="0.8"/>
+          </g>
         </svg>
       </div>
-      <h1 class="text-xl font-black text-slate-900 tracking-wide">川與婷．日常共享行事曆</h1>
-      <p id="authSubtitle" class="text-sm text-slate-500 mt-1.5 mb-6">僅限授權的家庭 Google 帳號存取</p>
+      <h1 class="text-xl font-black text-rose-900 tracking-wide">OUR FAMILY SCHEDULE ✨</h1>
+      <p id="authSubtitle" class="text-sm text-rose-500 font-bold mt-1.5 mb-6">🍓 僅限授權的家庭 Google 帳號存取</p>
 
       <div id="authLoading" class="hidden py-3 text-sm font-bold text-slate-500">
         驗證登入狀態中...
@@ -169,20 +282,56 @@
   </div>
 
   <!-- ==================== 2. 主應用程式容器 ==================== -->
-  <div id="mainApp" class="hidden min-h-screen flex-col">
+  <div id="mainApp" class="hidden min-h-screen flex-col relative z-10">
 
     <!-- 頂部工具列（已移除同步設定按鈕） -->
-    <header class="bg-gradient-to-r from-[#0f172a] via-[#1e293b] to-[#0f172a] text-white shadow-md no-print">
+    <header class="bg-gradient-to-r from-rose-200 via-pink-100 to-amber-100 text-rose-950 shadow-sm border-b-2 border-rose-200/80 no-print">
       <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-inner border border-indigo-400/30">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          <div class="bg-white/90 rounded-2xl px-2 py-1 shadow-sm border-2 border-rose-200 flex items-center justify-center shrink-0">
+            <svg class="w-20 h-11" viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="一家三口手繪圖案">
+              <ellipse cx="90" cy="84" rx="74" ry="8" fill="#fde2e4" opacity="0.85"/>
+              <path d="M90 12 C88 8 83 9 83 13 C83 17 90 22 90 22 C90 22 97 17 97 13 C97 9 92 8 90 12 Z" fill="#fb7185"/>
+              <!-- 爸爸 -->
+              <g transform="translate(20, 12)">
+                <rect x="12" y="40" width="28" height="31" rx="10" fill="#93c5fd" stroke="#5b8cc4" stroke-width="2.5"/>
+                <circle cx="26" cy="24" r="15" fill="#ffe4d1" stroke="#b08968" stroke-width="2.5"/>
+                <path d="M12 20 C12 9 40 9 40 20 C35 15 18 15 12 20 Z" fill="#5c4033"/>
+                <circle cx="21" cy="25" r="2" fill="#463026"/>
+                <circle cx="31" cy="25" r="2" fill="#463026"/>
+                <path d="M22 30 Q26 33 30 30" stroke="#8a5a44" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <!-- 媽媽 -->
+              <g transform="translate(108, 14)">
+                <path d="M11 20 C9 38 9 48 13 50 H39 C43 48 43 38 41 20 Z" fill="#6b4238"/>
+                <rect x="13" y="38" width="26" height="31" rx="10" fill="#f9a8d4" stroke="#c96e9e" stroke-width="2.5"/>
+                <circle cx="26" cy="23" r="14.5" fill="#ffe8d9" stroke="#b08968" stroke-width="2.5"/>
+                <path d="M12 19 C15 7 39 7 40 20 C33 14 19 15 12 19 Z" fill="#6b4238"/>
+                <circle cx="21" cy="24" r="1.9" fill="#4a2e27"/>
+                <circle cx="31" cy="24" r="1.9" fill="#4a2e27"/>
+                <path d="M22 29 Q26 32 30 29" stroke="#b56576" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <!-- 女兒 -->
+              <g transform="translate(65, 32)">
+                <circle cx="9" cy="15" r="6" fill="#5c3b32"/>
+                <circle cx="41" cy="15" r="6" fill="#5c3b32"/>
+                <circle cx="11" cy="11" r="2.5" fill="#fde047"/>
+                <circle cx="39" cy="11" r="2.5" fill="#fde047"/>
+                <path d="M15 33 L35 33 L39 52 H11 Z" fill="#fde68a" stroke="#d4a04c" stroke-width="2.2" stroke-linejoin="round"/>
+                <circle cx="25" cy="21" r="13" fill="#ffece0" stroke="#b08968" stroke-width="2.2"/>
+                <path d="M12 18 C13 9 37 9 38 18 C31 13 19 13 12 18 Z" fill="#5c3b32"/>
+                <circle cx="21" cy="22" r="1.8" fill="#422922"/>
+                <circle cx="29" cy="22" r="1.8" fill="#422922"/>
+                <path d="M22 26 Q25 29 28 26" stroke="#c96e7d" stroke-width="1.8" stroke-linecap="round"/>
+              </g>
             </svg>
           </div>
           <div>
-            <h1 class="text-base sm:text-lg font-bold tracking-wide">川與婷．日常共享行事曆</h1>
-            <div class="flex items-center gap-2 text-xs text-slate-300 mt-0.5">
+            <h1 class="text-base sm:text-xl font-black tracking-wide text-rose-900 flex items-center gap-1.5">
+              <span>OUR FAMILY SCHEDULE</span>
+              <span class="text-lg">✨</span>
+            </h1>
+            <div class="flex items-center gap-2 text-xs text-rose-700/80 font-bold mt-0.5">
               <span id="syncStatusDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
               <span id="syncStatusText">本機模式</span>
             </div>
@@ -190,16 +339,16 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="window.openEditModal(null, null)" class="bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow transition">
+          <button type="button" onclick="window.openEditModal(null, null)" class="bg-rose-400 hover:bg-rose-500 active:scale-95 text-white text-xs sm:text-sm font-black px-4 py-2 rounded-full shadow-sm transition">
             ＋ 新增行程
           </button>
-          <button type="button" onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg border border-slate-500 transition">
+          <button type="button" onclick="window.print()" class="bg-white/90 hover:bg-white text-rose-800 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-full border border-rose-200 shadow-2xs transition">
             🖨 列印
           </button>
-          <button type="button" onclick="window.openConfirmClearModal()" class="bg-slate-800 hover:bg-rose-900/80 text-slate-300 hover:text-rose-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-slate-700 transition">
+          <button type="button" onclick="window.openConfirmClearModal()" class="bg-white/75 hover:bg-rose-50 text-rose-500 hover:text-rose-700 text-xs sm:text-sm font-bold px-3 py-2 rounded-full border border-rose-200 transition">
             🗑 清空
           </button>
-          <button type="button" onclick="window.signOutGoogle()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow transition">
+          <button type="button" onclick="window.signOutGoogle()" class="bg-amber-300 hover:bg-amber-400 text-amber-950 text-xs sm:text-sm font-black px-3.5 py-2 rounded-full shadow-sm transition">
             登出
           </button>
         </div>
@@ -208,13 +357,13 @@
 
     <!-- 列印專用標題列 -->
     <div id="printHeader" class="hidden items-center justify-between px-1 pb-1.5 mb-1.5 border-b border-slate-600">
-      <div class="text-lg font-black text-slate-900">川與婷．日常共享行事曆 — <span id="printMonthTitle"></span></div>
+      <div class="text-lg font-black text-slate-900">🏡 OUR FAMILY SCHEDULE ✨ — <span id="printMonthTitle"></span></div>
       <div id="printSummaryText" class="text-sm font-bold text-slate-700"></div>
     </div>
 
     <!-- 控制與篩選列 -->
     <div class="max-w-[1600px] w-full mx-auto px-2 sm:px-4 pt-3 pb-2 no-print">
-      <div class="bg-white rounded-2xl border border-slate-300 shadow-xs p-3 sm:p-3.5 space-y-2.5">
+      <div class="bg-white/95 rounded-3xl border-2 border-rose-100 shadow-sm p-3.5 sm:p-4 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <!-- 月份切換 -->
           <div class="flex items-center gap-2">
@@ -224,7 +373,7 @@
               <button type="button" onclick="window.changeMonth(1)" class="px-3 py-1.5 text-slate-700 hover:bg-white rounded-lg text-sm font-black transition">›</button>
             </div>
             <h2 id="currentMonthLabel" class="text-lg sm:text-xl font-black text-slate-800 tracking-tight ml-1"></h2>
-            <span id="rocYearBadge" class="text-xs font-bold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200"></span>
+            <span id="rocYearBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200"></span>
           </div>
 
           <!-- 搜尋、篩選、視圖切換 -->
@@ -289,17 +438,17 @@
     <!-- 主內容區 -->
     <main class="flex-1 max-w-[1600px] w-full mx-auto px-2 sm:px-4 pb-8">
       <!-- 月曆視圖 -->
-      <div id="calendarView" class="bg-white shadow-sm overflow-x-auto rounded-lg">
+      <div id="calendarView" class="bg-white/95 shadow-sm overflow-x-auto rounded-3xl border-2 border-rose-100">
         <table class="cal-table">
           <thead>
-            <tr class="bg-[#334155] text-white text-center text-sm sm:text-base font-bold tracking-wide">
+            <tr class="bg-gradient-to-r from-rose-300 via-pink-300 to-amber-200 text-rose-950 text-center text-sm sm:text-base font-black tracking-wide">
               <th class="cal-header-cell py-2.5">週一</th>
               <th class="cal-header-cell py-2.5">週二</th>
               <th class="cal-header-cell py-2.5">週三</th>
               <th class="cal-header-cell py-2.5">週四</th>
               <th class="cal-header-cell py-2.5">週五</th>
-              <th class="cal-header-cell py-2.5 text-orange-200">週六</th>
-              <th class="cal-header-cell py-2.5 text-rose-200">週日</th>
+              <th class="cal-header-cell py-2.5 text-orange-800">週六 ☀</th>
+              <th class="cal-header-cell py-2.5 text-rose-800">週日 💕</th>
             </tr>
           </thead>
           <tbody id="calendarCells"></tbody>
@@ -314,9 +463,9 @@
   <!-- ==================== 3. 放大版 新增/編輯行程彈窗 (max-w-2xl p-6) ==================== -->
   <div id="editModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-3 no-print">
     <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
-      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+      <div class="px-6 py-4 bg-gradient-to-r from-rose-200 via-pink-200 to-amber-100 text-rose-950 flex items-center justify-between border-b border-rose-200">
         <h2 id="editModalTitle" class="font-black text-lg sm:text-xl tracking-wide">新增行程</h2>
-        <button type="button" onclick="window.closeModal('editModal')" class="text-slate-300 hover:text-white text-2xl leading-none px-2">&times;</button>
+        <button type="button" onclick="window.closeModal('editModal')" class="text-rose-500 hover:text-rose-800 text-2xl leading-none px-2">&times;</button>
       </div>
 
       <form id="editForm" onsubmit="window.saveEvent(event)" class="p-6 overflow-y-auto space-y-5 text-base">
@@ -572,7 +721,7 @@
   <!-- ==================== 4. 自訂確認視窗（取代 confirm） ==================== -->
   <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[80] hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden">
-      <div class="px-5 py-3.5 bg-slate-900 text-white font-bold text-base" id="confirmTitle">確認操作</div>
+      <div class="px-5 py-3.5 bg-gradient-to-r from-rose-200 to-amber-100 text-rose-950 font-black text-base" id="confirmTitle">確認操作</div>
       <div class="p-5 text-sm sm:text-base text-slate-700 leading-relaxed" id="confirmMessage">確定要執行嗎？</div>
       <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2" id="confirmButtons"></div>
     </div>
@@ -635,6 +784,7 @@
       var auth = null;
       var currentUser = null;
       var isOfflineMode = true;
+      var lastAuthError = '';
       var nowDate = new Date();
       var currentYear = nowDate.getFullYear();
       var currentMonth = nowDate.getMonth();
@@ -771,7 +921,8 @@
               currentUser = null;
               detachDatabaseListener();
               events = {};
-              showAuthScreen('');
+              showAuthScreen(lastAuthError);
+              lastAuthError = '';
               return;
             }
             var email = String(user.email || '').toLowerCase();
@@ -779,10 +930,12 @@
               currentUser = null;
               detachDatabaseListener();
               events = {};
+              lastAuthError = '此 Google 帳號（' + (user.email || '未知') + '）未獲授權存取此行事曆。';
               auth.signOut().catch(function () {});
-              showAuthScreen('此 Google 帳號（' + (user.email || '未知') + '）未獲授權存取此行事曆。');
+              showAuthScreen(lastAuthError);
               return;
             }
+            lastAuthError = '';
             currentUser = user;
             loadLocalCache();
             showMainApp(user);
@@ -1149,8 +1302,8 @@
             var holiday = TW_NATIONAL_HOLIDAYS[dStr] || '';
             var dayItems = byDate[dStr] || [];
 
-            var bgCls = 'bg-[#fafaf9] hover:bg-[#f5f5f4]';
-            if (isToday) bgCls = 'bg-indigo-50/90';
+            var bgCls = 'bg-[#fffdfb] hover:bg-rose-50/40';
+            if (isToday) bgCls = 'bg-amber-50/90';
             else if (holiday) bgCls = 'bg-rose-50/85';
             else if (isWeekend) bgCls = 'bg-orange-50/60';
 
@@ -1160,7 +1313,7 @@
             inner.className = 'cal-cell-inner min-h-[120px] sm:min-h-[165px] flex flex-col';
 
             var dayBadge = 'text-slate-800';
-            if (isToday) dayBadge = 'bg-indigo-600 text-white';
+            if (isToday) dayBadge = 'bg-rose-400 text-white shadow-sm';
             else if (holiday) dayBadge = 'bg-rose-200/80 text-rose-800';
             else if (isWeekend) dayBadge = 'text-orange-800';
 
