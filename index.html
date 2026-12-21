@@ -1336,7 +1336,7 @@
             '<span class="text-sm font-black text-rose-900">📅 ' + (Number(parts[1])) + '/' + Number(parts[2]) + ' (' + weeks[dObj.getDay()] + ')</span>' +
             (hol ? '<span class="text-[11px] font-bold bg-rose-500 text-white px-2 py-0.5 rounded-full truncate">' + escapeHtml(hol) + '</span>' : '') +
           '</div>' +
-          '<button type="button" onclick="window.openEditModal(null, '' + dStr + '')" class="text-xs font-black bg-rose-400 hover:bg-rose-500 text-white px-3 py-1.5 rounded-full shrink-0 transition">＋ 新增這天</button>';
+          '<button type="button" onclick="window.openEditModal(null, \'' + dStr + '\')" class="text-xs font-black bg-rose-400 hover:bg-rose-500 text-white px-3 py-1.5 rounded-full shrink-0 transition">＋ 新增這天</button>';
         wrap.appendChild(hdr);
 
         if (!dayItems.length) {
@@ -1446,7 +1446,7 @@
                 (holiday ? '<span class="hidden sm:inline text-[11px] font-bold bg-rose-600 text-white px-1.5 py-0.5 rounded truncate">' + escapeHtml(holiday) + '</span>' : '') +
                 (holiday ? '<span class="sm:hidden text-[9px] font-bold text-rose-600 leading-none truncate max-w-full">' + escapeHtml(holiday.slice(0, 2)) + '</span>' : '') +
               '</div>' +
-              '<button type="button" onclick="event.stopPropagation(); window.openEditModal(null, '' + dStr + '')" title="新增行程" class="hidden sm:inline-block no-print text-sm font-black text-slate-400 hover:text-indigo-700 px-1 rounded transition">＋</button>';
+              '<button type="button" onclick="event.stopPropagation(); window.openEditModal(null, \'' + dStr + '\')" title="新增行程" class="hidden sm:inline-block no-print text-sm font-black text-slate-400 hover:text-indigo-700 px-1 rounded transition">＋</button>';
             inner.appendChild(hdr);
 
             // 桌機與列印用：完整卡片
