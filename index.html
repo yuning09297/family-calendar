@@ -130,6 +130,59 @@
       }
     }
 
+    /* 手機強制切換「電腦版」檢視模式 */
+    body.force-desktop .cal-table {
+      min-width: 980px !important;
+    }
+    body.force-desktop .cal-header-cell {
+      font-size: 14px !important;
+      padding: 10px 4px !important;
+      letter-spacing: 0.05em !important;
+    }
+    body.force-desktop .cal-cell {
+      padding: 6px !important;
+      overflow: visible !important;
+    }
+    body.force-desktop .cal-cell-inner {
+      min-height: 150px !important;
+    }
+    body.force-desktop .cal-cards-list {
+      display: flex !important;
+    }
+    body.force-desktop .mobile-pills-wrap {
+      display: none !important;
+    }
+    body.force-desktop #mobileDayDetail {
+      display: none !important;
+    }
+    body.force-desktop .desktop-only-el {
+      display: inline !important;
+    }
+    body.force-desktop .desktop-only-btn {
+      display: inline-block !important;
+    }
+    body.force-desktop .mobile-only-el {
+      display: none !important;
+    }
+    body.force-desktop .cal-cell-hdr {
+      justify-content: space-between !important;
+      border-bottom: 1px solid #cbd5e1 !important;
+      padding-bottom: 4px !important;
+      margin-bottom: 4px !important;
+    }
+    body.force-desktop .cal-day-num {
+      font-size: 15px !important;
+      width: 28px !important;
+      height: 28px !important;
+    }
+    body.force-desktop .cal-day-wrap {
+      flex-direction: row !important;
+      gap: 4px !important;
+    }
+    body.force-desktop .cal-cell.mobile-selected-ring {
+      box-shadow: none !important;
+    }
+
     /* A4 橫式列印樣式 */
     @media print {
       @page {
@@ -383,6 +436,9 @@
           <button type="button" onclick="window.print()" class="bg-white/90 hover:bg-white text-rose-800 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-full border border-rose-200 shadow-2xs transition">
             🖨 列印
           </button>
+          <button type="button" id="btnToggleDesktop" onclick="window.toggleDesktopMode()" class="sm:hidden bg-white/90 hover:bg-white text-indigo-700 text-xs font-black px-3.5 py-2 rounded-full border border-indigo-200 shadow-2xs transition">
+            🖥 電腦版
+          </button>
           <button type="button" onclick="window.openBackupModal()" class="bg-white/90 hover:bg-white text-rose-800 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-full border border-rose-200 shadow-2xs transition">
             💾 備份
           </button>
@@ -480,13 +536,13 @@
         <table class="cal-table">
           <thead>
             <tr class="bg-gradient-to-r from-rose-300 via-pink-300 to-amber-200 text-rose-950 text-center text-sm sm:text-base font-black tracking-wide">
-              <th class="cal-header-cell py-2.5"><span class="hidden sm:inline">週</span>一</th>
-              <th class="cal-header-cell py-2.5"><span class="hidden sm:inline">週</span>二</th>
-              <th class="cal-header-cell py-2.5"><span class="hidden sm:inline">週</span>三</th>
-              <th class="cal-header-cell py-2.5"><span class="hidden sm:inline">週</span>四</th>
-              <th class="cal-header-cell py-2.5"><span class="hidden sm:inline">週</span>五</th>
-              <th class="cal-header-cell py-2.5 text-orange-800"><span class="hidden sm:inline">週</span>六<span class="hidden sm:inline"> ☀</span></th>
-              <th class="cal-header-cell py-2.5 text-rose-800"><span class="hidden sm:inline">週</span>日<span class="hidden sm:inline"> 💕</span></th>
+              <th class="cal-header-cell py-2.5"><span class="hidden sm:inline desktop-only-el">週</span>一</th>
+              <th class="cal-header-cell py-2.5"><span class="hidden sm:inline desktop-only-el">週</span>二</th>
+              <th class="cal-header-cell py-2.5"><span class="hidden sm:inline desktop-only-el">週</span>三</th>
+              <th class="cal-header-cell py-2.5"><span class="hidden sm:inline desktop-only-el">週</span>四</th>
+              <th class="cal-header-cell py-2.5"><span class="hidden sm:inline desktop-only-el">週</span>五</th>
+              <th class="cal-header-cell py-2.5 text-orange-800"><span class="hidden sm:inline desktop-only-el">週</span>六<span class="hidden sm:inline desktop-only-el"> ☀</span></th>
+              <th class="cal-header-cell py-2.5 text-rose-800"><span class="hidden sm:inline desktop-only-el">週</span>日<span class="hidden sm:inline desktop-only-el"> 💕</span></th>
             </tr>
           </thead>
           <tbody id="calendarCells"></tbody>
@@ -880,6 +936,7 @@
       var currentYear = nowDate.getFullYear();
       var currentMonth = nowDate.getMonth();
       var currentView = 'calendar';
+      var isForceDesktop = false;
       var selectedMobileDate = getTodayStr();
       var toastTimer = null;
 
@@ -1675,10 +1732,10 @@
             else if (holiday) bgCls = 'bg-rose-50/85';
             else if (isWeekend) bgCls = 'bg-orange-50/60';
 
-            td.className = 'cal-cell p-1 sm:p-1.5 group ' + bgCls + (isSelectedMobile ? ' ring-2 ring-inset ring-rose-400 sm:ring-0' : '');
+            td.className = 'cal-cell p-1 sm:p-1.5 group ' + bgCls + (isSelectedMobile ? ' ring-2 ring-inset ring-rose-400 sm:ring-0 mobile-selected-ring' : '');
             td.setAttribute('data-date', dStr);
             td.onclick = function (e) {
-              if (window.innerWidth < 640) {
+              if (window.innerWidth < 640 && !isForceDesktop) {
                 var targetDate = this.getAttribute('data-date');
                 if (targetDate) window.selectMobileDate(targetDate);
               }
@@ -1693,14 +1750,14 @@
             else if (isWeekend) dayBadge = 'text-orange-800';
 
             var hdr = document.createElement('div');
-            hdr.className = 'flex items-center justify-center sm:justify-between gap-1 mb-0.5 sm:mb-1 pb-0.5 sm:pb-1 sm:border-b border-slate-300';
+            hdr.className = 'cal-cell-hdr flex items-center justify-center sm:justify-between gap-1 mb-0.5 sm:mb-1 pb-0.5 sm:pb-1 sm:border-b border-slate-300';
             hdr.innerHTML =
-              '<div class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1 min-w-0">' +
-                '<span class="text-xs sm:text-base font-black w-6 h-6 sm:w-7 sm:h-7 shrink-0 flex items-center justify-center rounded-full ' + dayBadge + '">' + dayNum + '</span>' +
-                (holiday ? '<span class="hidden sm:inline text-[11px] font-bold bg-rose-600 text-white px-1.5 py-0.5 rounded truncate">' + escapeHtml(holiday) + '</span>' : '') +
-                (holiday ? '<span class="sm:hidden text-[9px] font-bold text-rose-600 leading-none truncate max-w-full">' + escapeHtml(holiday.slice(0, 2)) + '</span>' : '') +
+              '<div class="cal-day-wrap flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1 min-w-0">' +
+                '<span class="cal-day-num text-xs sm:text-base font-black w-6 h-6 sm:w-7 sm:h-7 shrink-0 flex items-center justify-center rounded-full ' + dayBadge + '">' + dayNum + '</span>' +
+                (holiday ? '<span class="hidden sm:inline desktop-only-el text-[11px] font-bold bg-rose-600 text-white px-1.5 py-0.5 rounded truncate">' + escapeHtml(holiday) + '</span>' : '') +
+                (holiday ? '<span class="sm:hidden mobile-only-el text-[9px] font-bold text-rose-600 leading-none truncate max-w-full">' + escapeHtml(holiday.slice(0, 2)) + '</span>' : '') +
               '</div>' +
-              '<button type="button" onclick="event.stopPropagation(); window.openEditModal(null, \'' + dStr + '\')" title="新增行程" class="hidden sm:inline-block no-print text-sm font-black text-slate-400 hover:text-indigo-700 px-1 rounded transition">＋</button>';
+              '<button type="button" onclick="event.stopPropagation(); window.openEditModal(null, \'' + dStr + '\')" title="新增行程" class="hidden sm:inline-block desktop-only-btn no-print text-sm font-black text-slate-400 hover:text-indigo-700 px-1 rounded transition">＋</button>';
             inner.appendChild(hdr);
 
             // 桌機與列印用：完整卡片
@@ -1720,7 +1777,7 @@
 
             // 手機用：緊湊不破版色塊標籤（最多顯示 3 個 + 更多數量）
             var mobileList = document.createElement('div');
-            mobileList.className = 'flex sm:hidden flex-col gap-0.5 mt-0.5 flex-1 min-w-0';
+            mobileList.className = 'mobile-pills-wrap flex sm:hidden flex-col gap-0.5 mt-0.5 flex-1 min-w-0';
             var maxPills = 3;
             dayItems.slice(0, maxPills).forEach(function (x) {
               var st = getEventStyle(x);
@@ -1826,7 +1883,7 @@
         document.getElementById('calendarView').classList.toggle('hidden', !isCal);
         document.getElementById('listView').classList.toggle('hidden', isCal);
         var mdd = document.getElementById('mobileDayDetail');
-        if (mdd) mdd.classList.toggle('hidden', !isCal);
+        if (mdd) mdd.classList.toggle('hidden', !isCal || isForceDesktop);
         document.getElementById('btnViewCalendar').className = isCal
           ? 'px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition'
           : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
@@ -1838,6 +1895,26 @@
       window.setView = function (v) {
         currentView = v;
         updateViewUI();
+      };
+
+      window.toggleDesktopMode = function () {
+        isForceDesktop = !isForceDesktop;
+        document.body.classList.toggle('force-desktop', isForceDesktop);
+        var btn = document.getElementById('btnToggleDesktop');
+        if (btn) {
+          if (isForceDesktop) {
+            btn.textContent = '📱 手機版';
+            btn.className = 'sm:hidden bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black px-3.5 py-2 rounded-full border border-indigo-500 shadow-2xs transition';
+          } else {
+            btn.textContent = '🖥 電腦版';
+            btn.className = 'sm:hidden bg-white/90 hover:bg-white text-indigo-700 text-xs font-black px-3.5 py-2 rounded-full border border-indigo-200 shadow-2xs transition';
+          }
+        }
+        if (isForceDesktop && currentView !== 'calendar') {
+          currentView = 'calendar';
+          updateViewUI();
+        }
+        showToast(isForceDesktop ? '已切換為電腦版檢視（可左右滑動月曆）' : '已切換回手機版檢視');
       };
 
       // ---------- 編輯彈窗控制 ----------
