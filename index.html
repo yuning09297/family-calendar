@@ -383,8 +383,8 @@
           <button type="button" onclick="window.print()" class="bg-white/90 hover:bg-white text-rose-800 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-full border border-rose-200 shadow-2xs transition">
             🖨 列印
           </button>
-          <button type="button" onclick="window.openConfirmClearModal()" class="bg-white/75 hover:bg-rose-50 text-rose-500 hover:text-rose-700 text-xs sm:text-sm font-bold px-3 py-2 rounded-full border border-rose-200 transition">
-            🗑 清空
+          <button type="button" onclick="window.openBackupModal()" class="bg-white/90 hover:bg-white text-rose-800 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-full border border-rose-200 shadow-2xs transition">
+            💾 備份
           </button>
           <button type="button" onclick="window.signOutGoogle()" class="bg-amber-300 hover:bg-amber-400 text-amber-950 text-xs sm:text-sm font-black px-3.5 py-2 rounded-full shadow-sm transition">
             登出
@@ -759,6 +759,56 @@
     </div>
   </div>
 
+  <!-- ==================== 3.5 備份與還原彈窗（含隱藏清空選項） ==================== -->
+  <div id="backupModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[75] hidden items-center justify-center p-3 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 bg-gradient-to-r from-rose-200 via-pink-200 to-amber-100 text-rose-950 flex items-center justify-between border-b border-rose-200">
+        <h2 class="font-black text-base sm:text-lg tracking-wide">💾 資料備份與還原</h2>
+        <button type="button" onclick="window.closeModal('backupModal')" class="text-rose-500 hover:text-rose-800 text-2xl leading-none px-2">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-emerald-900">
+          <div class="font-black mb-1">✅ 已啟用自動備份保護</div>
+          <p class="text-xs leading-relaxed">每次開啟行事曆、修改或刪除行程前，系統會自動在本機保留最近 <strong>10 份</strong> 備份紀錄，不用擔心誤刪。</p>
+        </div>
+
+        <!-- 匯出 / 匯入 JSON 備份檔 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="window.exportBackupJson()" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow-sm transition">
+            ⬇ 下載備份檔
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm border border-slate-300 text-center cursor-pointer transition">
+            ⬆ 匯入還原
+            <input type="file" id="backupFileInput" accept=".json,application/json" onchange="window.importBackupJson(event)" class="hidden" />
+          </label>
+        </div>
+
+        <!-- 最近自動備份紀錄 -->
+        <div>
+          <div class="font-black text-slate-700 mb-2 flex items-center justify-between">
+            <span>🕒 最近的自動備份</span>
+            <button type="button" onclick="window.createManualSnapshot()" class="text-xs font-bold text-rose-600 hover:underline">＋ 立即備份</button>
+          </div>
+          <div id="backupSnapshotList" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 隱藏的危險操作區（預設折疊，防誤觸） -->
+        <details class="pt-3 border-t border-slate-200">
+          <summary class="text-xs font-bold text-slate-400 hover:text-rose-500 cursor-pointer select-none">進階管理選項（預設隱藏）</summary>
+          <div class="mt-3 p-3 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
+            <p class="text-xs font-bold text-rose-700">若確實需要清空所有行程，請於下方輸入「清空」兩字後再按按鈕：</p>
+            <div class="flex gap-2">
+              <input type="text" id="clearConfirmInput" placeholder="請輸入：清空" class="flex-1 px-3 py-1.5 text-xs bg-white border border-rose-300 rounded-xl outline-none focus:ring-2 focus:ring-rose-400" />
+              <button type="button" onclick="window.executeProtectedClear()" class="px-3.5 py-1.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl transition shrink-0">
+                🗑 清空
+              </button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 4. 自訂確認視窗（取代 confirm） ==================== -->
   <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[80] hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden">
@@ -870,6 +920,198 @@
         } catch (e) {}
       }
 
+      // ---------- 自動備份與還原（本機保留最近 10 份） ----------
+      var MAX_BACKUPS = 10;
+      function getBackupStorageKey() {
+        return 'family_backups_' + roomKey;
+      }
+
+      function loadBackupSnapshots() {
+        try {
+          var raw = localStorage.getItem(getBackupStorageKey());
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveBackupSnapshots(arr) {
+        try {
+          localStorage.setItem(getBackupStorageKey(), JSON.stringify(arr.slice(0, MAX_BACKUPS)));
+        } catch (e) {}
+      }
+
+      function recordBackupSnapshot(reason, force) {
+        try {
+          var data = events || {};
+          var keys = Object.keys(data);
+          var count = keys.filter(function (k) { return data[k] && !data[k].deleted; }).length;
+          if (!force && count === 0) return;
+
+          var serialized = JSON.stringify(data);
+          var list = loadBackupSnapshots();
+          if (!force && list.length > 0 && JSON.stringify(list[0].data) === serialized) {
+            return;
+          }
+          var now = new Date();
+          var ts = now.getFullYear() + '/' +
+            String(now.getMonth() + 1).padStart(2, '0') + '/' +
+            String(now.getDate()).padStart(2, '0') + ' ' +
+            String(now.getHours()).padStart(2, '0') + ':' +
+            String(now.getMinutes()).padStart(2, '0') + ':' +
+            String(now.getSeconds()).padStart(2, '0');
+          list.unshift({
+            id: 'bk_' + Date.now(),
+            time: ts,
+            reason: reason || '自動備份',
+            count: count,
+            data: JSON.parse(serialized)
+          });
+          saveBackupSnapshots(list);
+        } catch (e) {}
+      }
+
+      function renderBackupSnapshotList() {
+        var box = document.getElementById('backupSnapshotList');
+        if (!box) return;
+        var list = loadBackupSnapshots();
+        box.innerHTML = '';
+        if (!list.length) {
+          box.innerHTML = '<div class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl border border-slate-200">目前尚無自動備份紀錄</div>';
+          return;
+        }
+        list.forEach(function (snap, idx) {
+          var row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200';
+          row.innerHTML =
+            '<div class="min-w-0">' +
+              '<div class="text-xs font-black text-slate-800 truncate">' + escapeHtml(snap.time) + '</div>' +
+              '<div class="text-[11px] text-slate-500">' + escapeHtml(snap.reason || '自動備份') + '・共 ' + Number(snap.count || 0) + ' 筆</div>' +
+            '</div>' +
+            '<button type="button" onclick="window.restoreBackupSnapshot(' + idx + ')" class="px-2.5 py-1 text-xs font-bold bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-lg shrink-0 transition">還原</button>';
+          box.appendChild(row);
+        });
+      }
+
+      window.openBackupModal = function () {
+        var inp = document.getElementById('clearConfirmInput');
+        if (inp) inp.value = '';
+        renderBackupSnapshotList();
+        window.openModal('backupModal');
+      };
+
+      window.createManualSnapshot = function () {
+        recordBackupSnapshot('手動備份', true);
+        renderBackupSnapshotList();
+        showToast('已建立一筆新備份');
+      };
+
+      window.restoreBackupSnapshot = function (idx) {
+        var list = loadBackupSnapshots();
+        var snap = list[idx];
+        if (!snap || !snap.data) return;
+        showConfirm('還原備份', '確定要還原至「' + snap.time + '」（共 ' + snap.count + ' 筆）嗎？系統會先幫您備份目前資料。', function () {
+          recordBackupSnapshot('還原前備份', true);
+          var u = {};
+          var prefix = 'family_schedules/' + roomKey + '/';
+          Object.keys(events || {}).forEach(function (k) {
+            if (!snap.data[k]) u[prefix + k] = null;
+          });
+          Object.keys(snap.data).forEach(function (k) {
+            u[prefix + k] = snap.data[k];
+          });
+          persistUpdates(u, true);
+          renderBackupSnapshotList();
+          showToast('已還原至備份狀態');
+        }, '確定還原');
+      };
+
+      window.exportBackupJson = function () {
+        try {
+          var payload = {
+            app: 'OUR FAMILY SCHEDULE',
+            exportedAt: new Date().toISOString(),
+            roomKey: roomKey,
+            events: events || {}
+          };
+          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          var d = new Date();
+          var fname = 'family-schedule-backup-' + d.getFullYear() +
+            String(d.getMonth() + 1).padStart(2, '0') +
+            String(d.getDate()).padStart(2, '0') + '.json';
+          a.href = url;
+          a.download = fname;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('已下載備份檔');
+        } catch (e) {
+          showToast('匯出失敗，請再試一次');
+        }
+      };
+
+      window.importBackupJson = function (ev) {
+        var file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var parsed = JSON.parse(String(e.target.result || '{}'));
+            var data = (parsed && parsed.events && typeof parsed.events === 'object') ? parsed.events : parsed;
+            if (!data || typeof data !== 'object' || Array.isArray(data)) {
+              showToast('備份檔格式不正確');
+              return;
+            }
+            var count = Object.keys(data).filter(function (k) { return data[k] && !data[k].deleted; }).length;
+            showConfirm('匯入還原備份', '確定要從檔案還原共 ' + count + ' 筆行程嗎？系統會先自動備份目前資料。', function () {
+              recordBackupSnapshot('匯入前備份', true);
+              var u = {};
+              var prefix = 'family_schedules/' + roomKey + '/';
+              Object.keys(events || {}).forEach(function (k) {
+                if (!data[k]) u[prefix + k] = null;
+              });
+              Object.keys(data).forEach(function (k) {
+                u[prefix + k] = data[k];
+              });
+              persistUpdates(u, true);
+              renderBackupSnapshotList();
+              showToast('已從備份檔還原完成');
+            }, '確定匯入');
+          } catch (err) {
+            showToast('無法讀取此備份檔');
+          } finally {
+            ev.target.value = '';
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      };
+
+      window.executeProtectedClear = function () {
+        var inp = document.getElementById('clearConfirmInput');
+        var val = (inp ? inp.value : '').trim();
+        if (val !== '清空') {
+          showToast('請先在輸入框填入「清空」兩個字');
+          return;
+        }
+        if (!events || Object.keys(events).length === 0) {
+          showToast('目前沒有可清空的資料');
+          return;
+        }
+        recordBackupSnapshot('清空前自動備份', true);
+        var u = {};
+        Object.keys(events).forEach(function (k) {
+          u['family_schedules/' + roomKey + '/' + k] = null;
+        });
+        persistUpdates(u, true);
+        if (inp) inp.value = '';
+        renderBackupSnapshotList();
+        showToast('已清空所有行程（可由上方備份還原）');
+      };
+
       function loadLocalCache() {
         try {
           var raw = localStorage.getItem('family_cache_' + roomKey);
@@ -925,6 +1167,7 @@
           isOfflineMode = false;
           events = snap.val() || {};
           saveLocalCache();
+          recordBackupSnapshot('雲端同步備份', false);
           setSyncStatus(true, '雲端已同步');
           window.renderAll();
         }, function (err) {
@@ -1026,10 +1269,13 @@
         }, '確定登出');
       };
 
-      function persistUpdates(updatesMap) {
+      function persistUpdates(updatesMap, skipAutoBackup) {
         if (!currentUser) {
           showToast('請先登入 Google 帳號');
           return;
+        }
+        if (!skipAutoBackup) {
+          recordBackupSnapshot('修改前自動備份', false);
         }
         // 先立即更新本地狀態與畫面，確保離線也即時生效
         var prefix = 'family_schedules/' + roomKey + '/';
