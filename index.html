@@ -433,17 +433,23 @@
           <button type="button" onclick="window.openEditModal(null, null)" class="bg-rose-400 hover:bg-rose-500 active:scale-95 text-white text-xs sm:text-sm font-black px-4 py-2 rounded-full shadow-sm transition">
             ＋ 新增行程
           </button>
-          <button type="button" onclick="window.print()" class="bg-white/90 hover:bg-white text-rose-800 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-full border border-rose-200 shadow-2xs transition">
-            🖨 列印
-          </button>
-          <button type="button" id="btnToggleDesktop" onclick="window.toggleDesktopMode()" class="sm:hidden bg-white/90 hover:bg-white text-indigo-700 text-xs font-black px-3.5 py-2 rounded-full border border-indigo-200 shadow-2xs transition">
-            🖥 電腦版
-          </button>
           <button type="button" onclick="window.openBackupModal()" class="bg-white/90 hover:bg-white text-rose-800 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-full border border-rose-200 shadow-2xs transition">
             💾 備份
           </button>
-          <button type="button" onclick="window.signOutGoogle()" class="bg-amber-300 hover:bg-amber-400 text-amber-950 text-xs sm:text-sm font-black px-3.5 py-2 rounded-full shadow-sm transition">
-            登出
+          <button type="button" onclick="window.print()" class="bg-white/90 hover:bg-white text-rose-800 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-full border border-rose-200 shadow-2xs transition">
+            🖨 列印
+          </button>
+          <button type="button" id="btnToggleDesktop" onclick="window.toggleDesktopMode()" title="切換電腦版" aria-label="切換電腦版" class="sm:hidden bg-white/90 hover:bg-white text-indigo-700 w-9 h-9 rounded-full border border-indigo-200 shadow-2xs flex items-center justify-center transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+          </button>
+          <button type="button" onclick="window.signOutGoogle()" title="登出" aria-label="登出" class="bg-amber-300 hover:bg-amber-400 text-amber-950 w-9 h-9 rounded-full shadow-sm flex items-center justify-center transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"></path>
+            </svg>
           </button>
         </div>
       </div>
@@ -1903,11 +1909,15 @@
         var btn = document.getElementById('btnToggleDesktop');
         if (btn) {
           if (isForceDesktop) {
-            btn.textContent = '📱 手機版';
-            btn.className = 'sm:hidden bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black px-3.5 py-2 rounded-full border border-indigo-500 shadow-2xs transition';
+            btn.title = '切換手機版';
+            btn.setAttribute('aria-label', '切換手機版');
+            btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>';
+            btn.className = 'sm:hidden bg-indigo-500 hover:bg-indigo-600 text-white w-9 h-9 rounded-full border border-indigo-500 shadow-2xs flex items-center justify-center transition';
           } else {
-            btn.textContent = '🖥 電腦版';
-            btn.className = 'sm:hidden bg-white/90 hover:bg-white text-indigo-700 text-xs font-black px-3.5 py-2 rounded-full border border-indigo-200 shadow-2xs transition';
+            btn.title = '切換電腦版';
+            btn.setAttribute('aria-label', '切換電腦版');
+            btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>';
+            btn.className = 'sm:hidden bg-white/90 hover:bg-white text-indigo-700 w-9 h-9 rounded-full border border-indigo-200 shadow-2xs flex items-center justify-center transition';
           }
         }
         if (isForceDesktop && currentView !== 'calendar') {
