@@ -184,6 +184,13 @@
     body.force-desktop .cal-cell.mobile-selected-ring {
       box-shadow: none !important;
     }
+    body.force-desktop #desktopZoomBar {
+      display: flex !important;
+    }
+    @media print {
+      #desktopZoomBar { display: none !important; }
+      .cal-table { zoom: 1 !important; min-width: 0 !important; }
+    }
 
     /* A4 橫式列印樣式 */
     @media print {
@@ -539,6 +546,18 @@
 
     <!-- 主內容區 -->
     <main class="flex-1 max-w-[1600px] w-full mx-auto px-2 sm:px-4 pb-8">
+      <!-- 手機「電腦版」專屬縮放工具列 -->
+      <div id="desktopZoomBar" class="hidden sm:hidden items-center justify-between gap-2 mb-2 px-3 py-2 bg-white/95 rounded-2xl border-2 border-indigo-100 shadow-xs no-print">
+        <span class="text-xs font-black text-indigo-800 whitespace-nowrap">🔍 畫面縮放</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="window.adjustDesktopZoom(-0.1)" aria-label="縮小" class="w-8 h-8 rounded-full bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 font-black text-base flex items-center justify-center border border-indigo-200 transition">－</button>
+          <span id="desktopZoomLabel" class="text-xs font-mono font-black text-slate-700 w-10 text-center">100%</span>
+          <button type="button" onclick="window.adjustDesktopZoom(0.1)" aria-label="放大" class="w-8 h-8 rounded-full bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 font-black text-base flex items-center justify-center border border-indigo-200 transition">＋</button>
+          <button type="button" onclick="window.fitDesktopZoom()" class="px-2.5 h-8 rounded-full bg-indigo-500 hover:bg-indigo-600 active:scale-95 text-white text-xs font-black transition">整頁</button>
+          <button type="button" onclick="window.setDesktopZoom(1)" class="px-2.5 h-8 rounded-full bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-bold border border-slate-300 transition">100%</button>
+        </div>
+      </div>
+
       <!-- 月曆視圖 -->
       <div id="calendarView" class="bg-white/95 shadow-sm overflow-x-auto rounded-3xl border-2 border-rose-100">
         <table class="cal-table">
@@ -946,6 +965,7 @@
       var currentMonth = nowDate.getMonth();
       var currentView = 'calendar';
       var isForceDesktop = false;
+      var desktopZoom = 1;
       var selectedMobileDate = getTodayStr();
       var toastTimer = null;
 
@@ -1923,12 +1943,84 @@
             btn.className = 'sm:hidden bg-white/90 hover:bg-white text-indigo-700 w-9 h-9 rounded-full border border-indigo-200 shadow-2xs flex items-center justify-center transition';
           }
         }
-        if (isForceDesktop && currentView !== 'calendar') {
-          currentView = 'calendar';
-          updateViewUI();
+        if (isForceDesktop) {
+          if (currentView !== 'calendar') {
+            currentView = 'calendar';
+            updateViewUI();
+          }
+          setTimeout(function () { window.fitDesktopZoom(); }, 30);
+          showToast('已切換為電腦版（可用雙指或上方按鈕放大縮小）');
+        } else {
+          resetDesktopZoom();
+          showToast('已切換回手機版檢視');
         }
-        showToast(isForceDesktop ? '已切換為電腦版檢視（可左右滑動月曆）' : '已切換回手機版檢視');
       };
+
+      // ---------- 手機「電腦版」縮放控制（按鈕 + 雙指縮放） ----------
+      function applyDesktopZoom(scale) {
+        desktopZoom = Math.max(0.25, Math.min(1.8, Math.round(scale * 100) / 100));
+        var table = document.querySelector('#calendarView .cal-table');
+        if (table) {
+          table.style.zoom = isForceDesktop ? String(desktopZoom) : '';
+        }
+        var label = document.getElementById('desktopZoomLabel');
+        if (label) {
+          label.textContent = Math.round(desktopZoom * 100) + '%';
+        }
+      }
+
+      function resetDesktopZoom() {
+        desktopZoom = 1;
+        var table = document.querySelector('#calendarView .cal-table');
+        if (table) table.style.zoom = '';
+        var label = document.getElementById('desktopZoomLabel');
+        if (label) label.textContent = '100%';
+      }
+
+      window.setDesktopZoom = function (scale) {
+        if (!isForceDesktop) return;
+        applyDesktopZoom(scale);
+      };
+
+      window.adjustDesktopZoom = function (delta) {
+        if (!isForceDesktop) return;
+        applyDesktopZoom(desktopZoom + delta);
+      };
+
+      window.fitDesktopZoom = function () {
+        if (!isForceDesktop) return;
+        var cv = document.getElementById('calendarView');
+        var avail = cv ? Math.max(280, cv.clientWidth - 4) : (window.innerWidth - 20);
+        var target = avail / 980;
+        applyDesktopZoom(Math.min(1, Math.max(0.25, target)));
+        if (cv) cv.scrollLeft = 0;
+      };
+
+      (function initPinchZoom() {
+        var cv = document.getElementById('calendarView');
+        if (!cv) return;
+        var startDist = 0;
+        var startScale = 1;
+        function getTouchDist(touches) {
+          var dx = touches[0].clientX - touches[1].clientX;
+          var dy = touches[0].clientY - touches[1].clientY;
+          return Math.sqrt(dx * dx + dy * dy);
+        }
+        cv.addEventListener('touchstart', function (e) {
+          if (!isForceDesktop || e.touches.length !== 2) return;
+          startDist = getTouchDist(e.touches);
+          startScale = desktopZoom;
+        }, { passive: true });
+        cv.addEventListener('touchmove', function (e) {
+          if (!isForceDesktop || e.touches.length !== 2 || !startDist) return;
+          e.preventDefault();
+          var curDist = getTouchDist(e.touches);
+          applyDesktopZoom(startScale * (curDist / startDist));
+        }, { passive: false });
+        cv.addEventListener('touchend', function () {
+          startDist = 0;
+        }, { passive: true });
+      })();
 
       // ---------- 編輯彈窗控制 ----------
       window.openModal = function (id) {
